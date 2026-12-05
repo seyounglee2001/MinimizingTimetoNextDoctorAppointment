@@ -180,3 +180,5 @@ a{color:var(--navy)}
 input[type=range]{accent-color:var(--teal)}
 .foot{border-top:1px solid var(--hair)}
 .tab{scroll-margin-top:400px}
+
+.sched-h{font-size:13px;font-weight:600;color:var(--navy);margin:12px 0 4px}

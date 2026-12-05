@@ -6,10 +6,10 @@
 <title>Prosper Medical · Capacity &amp; Licensing Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 <link rel="icon" href="assets/prosper-logo.png">
-<script src="vendor/chart.umd.min.js?v=6"></script>
-<script src="data/data.js?v=6"></script>
+<script src="vendor/chart.umd.min.js?v=7"></script>
+<script src="data/data.js?v=7"></script>
 </head>
 <body>
 <header class="top">
@@ -30,11 +30,11 @@
 <section id="licensing" class="tab">
   <div class="intro">
     <h2 class="sec">Which doctor–state licenses should we buy next?</h2>
-    <p>Typical (p50) demand week. Click a state, or a recommended buy, to see its detail and the projected effect of the license.</p>
+    <p>Typical (p50) demand week. Click a state on the map to see its demand and which physicians can serve it.</p>
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>Recommended license buys</h2><span class="muted">Click a row to see its projection on the map</span></div>
+    <div class="card-head"><h2>Recommended license buys</h2><span class="muted">Click a row to find the state on the map</span></div>
     <div class="table-wrap"><table id="recTable"></table></div>
   </div>
 
@@ -42,14 +42,6 @@
     <div class="card-head">
       <div><h2>State demand map</h2>
       <div class="muted small-t">State demand = weekly appointment requests from patients located in that state (p50 forecast).</div></div>
-      <div class="filters">
-        <label>Color by
-          <select id="mapMetric">
-            <option value="coverage">Share of demand met</option>
-            <option value="unmet">Unmet appointments</option>
-          </select>
-        </label>
-      </div>
     </div>
     <div class="map-layout">
       <div><div id="usMap" class="us-map"></div><div class="map-legend" id="mapLegend"></div></div>
@@ -112,43 +104,24 @@
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>Capacity by hour · before vs after</h2></div>
+    <div class="card-head"><h2>Capacity by hour · previous vs recommended</h2></div>
     <div class="chart-box h300"><canvas id="capChart"></canvas></div>
   </div>
 
   <div class="card">
     <div class="card-head">
-      <h2>Physician schedule heatmap</h2>
-      <div class="filters">
-        <label>View
-          <select id="heatView">
-            <option value="optimized">After: open slots per hour</option>
-            <option value="baseline">Before: open slots per hour</option>
-            <option value="change">Change (after − before)</option>
-            <option value="util">After: share of slots booked</option>
-          </select>
-        </label>
-      </div>
+      <h2>Previous vs recommended schedule</h2>
+      <div class="filters"><label><input type="checkbox" id="heatChanges" checked> Outline changed hours</label></div>
     </div>
-    <div id="heatmap" class="heatmap"></div>
+    <div class="sched-h">Previous schedule</div>
+    <div id="heatPrev" class="heatmap"></div>
+    <div class="sched-h">Recommended schedule</div>
+    <div id="heatRec" class="heatmap"></div>
     <div class="legend" id="heatLegend"></div>
   </div>
 
-  <div class="grid2">
-    <div class="card">
-      <div class="card-head"><h2>Surge / bonus-pay slots (added capacity)</h2></div>
-      <p class="note">Extra slots the model buys at $25 each ($100 per physician-hour). These are the prime candidates for bonus or surge incentives.</p>
-      <div class="table-wrap"><table id="addTable"></table></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h2>Highest-pressure hours (after optimization)</h2></div>
-      <p class="note">Hours where the most open slots are fully booked. 100% means a stock-out: anyone else who wants that hour waits or is lost. Next in line for surge incentives.</p>
-      <div class="table-wrap scroll short"><table id="pressureTable"></table></div>
-    </div>
-  </div>
-
   <div class="card">
-    <div class="card-head"><h2>Physician utilization (after)</h2></div>
+    <div class="card-head"><h2>Physician utilization (recommended schedule)</h2></div>
     <div class="chart-box h260"><canvas id="utilChart"></canvas></div>
   </div>
 
@@ -161,9 +134,8 @@
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>Model figures</h2></div>
+    <div class="card-head"><h2>Demand vs capacity (model figure)</h2></div>
     <img src="data/demand_vs_capacity.png" alt="Demand versus capacity by hour of week" class="fig">
-    <img src="data/before_after_schedules.png" alt="Current versus optimized physician schedule" class="fig">
   </div>
 </section>
 
@@ -209,6 +181,6 @@
 </main>
 <div id="tip" class="tip"></div>
 <footer class="wrap foot">Static dashboard · data from model export · all times Pacific</footer>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

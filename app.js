@@ -103,13 +103,13 @@ function licensing(){
   const darken = (hex, k) => { const n = parseInt(hex.slice(1),16); const f = c => Math.round(c*(1-k)).toString(16).padStart(2,'0'); return '#' + f(n>>16) + f((n>>8)&255) + f(n&255); };
   const shade = n => n ? Math.min(.62, .38 + .12*(n-1)) : 0;
   function stateFill(st){
-    const s = SR[st], m = $('#mapMetric').value;
+    const s = SR[st], m = 'coverage';
     if (!s || !s.forecast_demand) return '#f4f4f4';
     return darken(DIV[colorIdx(m, BINS[m].v(s))], shade(recCount(st)));
   }
   const SMALL = ['VT','NH','MA','RI','CT','NJ','DE','MD','DC'];
   function drawMap(){
-    const m = $('#mapMetric').value;
+    const m = 'coverage';
     let svg = `<svg viewBox="0 0 1000 615" xmlns="http://www.w3.org/2000/svg" font-size="10.5" font-weight="600">`;
     states.forEach(st => { const g = US[st]; if (!g) return;
       svg += `<path class="st${st===selState?' sel':''}${recCount(st)?' rec':''}" data-s="${st}" d="${g.d}" fill="${stateFill(st)}"/>`; });
@@ -128,7 +128,7 @@ function licensing(){
     // bivariate legend: columns = met/unmet bins, rows = # recommended buys
     const B = BINS[m], order = m === 'coverage' ? [0,1,2,3,4,5] : [0,1,2,3,4,5];
     const rows = [...Array(maxRec+1).keys()];
-    let lg = `<div class="lg-title">${m === 'coverage' ? 'Share of state demand met' : 'Unmet appointments per week'} <span class="muted">· red = more unmet, blue = better met</span></div><table class="lg"><tr><td></td>${order.map(i => `<td class="lgh">${B.labels[i]}</td>`).join('')}</tr>`;
+    let lg = `<div class="lg-title">Share of state demand met <span class="muted">· blue = more demand met, red = less</span></div><table class="lg"><tr><td></td>${order.map(i => `<td class="lgh">${B.labels[i]}</td>`).join('')}</tr>`;
     rows.forEach(n => { lg += `<tr><td class="lgr">${n === 0 ? 'No recommended buy' : n + ' recommended buy' + (n>1?'s':'')}</td>${order.map(i => `<td><span class="lgs" style="background:${darken(DIV[m==='coverage'?i:5-i], shade(n))}"></span></td>`).join('')}</tr>`; });
     $('#mapLegend').innerHTML = lg + `</table><div class="muted" style="margin-top:4px">Darker shade = more recommended license pairings in the state. Gray = no demand this week.</div>`;
   }
@@ -139,42 +139,12 @@ function licensing(){
     const cand = rows.filter(r => r.decision === 'DO_NOT_BUY').sort((a,b) => a.cost - b.cost);
     let h = `<h3>${st} ${buys.length ? '<span class="pill good">✓ recommended buy</span>' : ''}</h3>
       <div class="statrow"><div><b>${s.forecast_demand}</b><span>demand / wk</span></div><div><b>${s.served_demand}</b><span>served</span></div><div><b>${s.unmet_demand}</b><span>unmet</span></div><div><b>${pct(s.demand_coverage)}</b><span>met</span></div></div>`;
-    buys.forEach((b,i) => {
-      const sel = T.selected_licenses.find(x => x.doctor_id === b.doctor_id && x.state === st) || {};
-      const m = mv[b.doctor_id+st] || {}, loss = m.adjusted_revenue_loss_without_license || 0, inc = m.incremental_appointments ?? 0;
-      const routed = sel.assigned_appointments || 0, before = lic.length, after = lic.length + buys.length;
-      const be = loss > 0 ? Math.ceil(b.cost / loss) : null, net2 = loss*104 - b.cost;
-      h += `<div class="proj"><div class="proj-h">Projection · ${docLabel(b.doctor_id)} licensed in ${st} (${money(b.cost)})</div>
-        <table class="ba"><tr><th></th><th>Before</th><th>After</th></tr>
-        <tr><td>Physicians who can see ${st} patients</td><td>${before}</td><td><b>${after}</b> <span class="up">+${buys.length}</span></td></tr>
-        <tr><td>${st} appointments this physician takes</td><td>0</td><td><b>${routed}</b> / wk <span class="muted">(${pct(routed/s.forecast_demand)} of ${st} demand)</span></td></tr>
-        <tr><td>Network appointments served</td><td>–</td><td><b>${inc>=0?'+':''}${inc}</b> / wk</td></tr>
-        <tr><td>Adjusted revenue protected</td><td>–</td><td><b>${money(loss)}</b> / wk</td></tr>
-        <tr><td>Break-even</td><td></td><td><b>${be ? `week ${be}` : 'not reached'}</b></td></tr>
-        <tr><td>Net value after 2 years</td><td></td><td><b class="${net2>=0?'up':'down'}">${net2>=0?'+':'−'}${money(Math.abs(net2))}</b></td></tr></table>
-        <div class="bar-h">How ${st} demand is covered with the license</div>
-        <div class="stack"><span style="flex:${s.served_demand-routed};background:#9dc8f7" title="Existing physicians">${s.served_demand-routed}</span><span style="flex:${routed};background:#0aac23;color:#fff" title="New license">${routed}</span><span style="flex:${Math.max(s.unmet_demand,.0001)};background:#e05656;color:#fff" title="Unmet">${s.unmet_demand||''}</span></div>
-        <div class="stack-lg"><span><i style="background:#9dc8f7"></i>Existing physicians</span><span><i style="background:#0aac23"></i>New license</span><span><i style="background:#e05656"></i>Still unmet</span></div>
-        <div class="bar-h">2-year cumulative value vs license cost</div>
-        <div class="chart-box" style="height:180px"><canvas id="proj${i}"></canvas></div>
-        ${loss <= 0 ? `<div class="flag">The model's marginal test shows no network gain from this license yet: the ${routed} appointments shift onto ${docLabel(b.doctor_id)} rather than adding volume. The value depends on freeing other physicians' time.</div>` : inc < 0 ? `<div class="flag">The gain comes from shorter waits (lower wait penalty), not extra volume.</div>` : ''}
-      </div>`;
-    });
     h += `<p class="ph">Licensed physicians (${lic.length + buys.length}/${docs.length})</p><div class="muted">${[...lic, ...buys.map(b => docLabel(b.doctor_id) + ' (new)')].join(', ') || 'none'}</div>
       <p class="ph">Could still license</p>${cand.length ? `<ul>${cand.map(c => `<li>${docLabel(c.doctor_id)} · ${money(c.cost)}</li>`).join('')}</ul>` : '<div class="muted">Every physician is already licensed here.</div>'}`;
     $('#statePanel').innerHTML = h;
-    buys.forEach((b,i) => {
-      const m = mv[b.doctor_id+st] || {}, loss = m.adjusted_revenue_loss_without_license || 0;
-      const wk = [...Array(105).keys()];
-      chart('proj'+i, { type:'line', data:{ labels:wk, datasets:[
-        {label:'Cumulative revenue protected', data:wk.map(w => w*loss), borderColor:C.s1, backgroundColor:C.s1, borderWidth:2, pointRadius:0},
-        {label:'License cost', data:wk.map(() => b.cost), borderColor:C.crit, backgroundColor:C.crit, borderDash:[6,4], borderWidth:1.5, pointRadius:0}]},
-        options:{ maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{ legend:{position:'bottom', labels:{font:{size:11}}}, tooltip:{callbacks:{title:c => 'Week ' + c[0].label, label:c => `${c.dataset.label}: ${money(c.raw)}`}} },
-          scales:{ y:scaleY(money), x:{grid:{display:false}, ticks:{autoSkip:false, maxRotation:0, callback:(v,i) => i%26===0 ? 'wk '+i : ''}} } } });
-    });
   }
   let selState = T.selected_licenses[0]?.state || null;
-  $('#mapMetric').onchange = drawMap; drawMap(); if (selState) statePanel(selState);
+  drawMap(); if (selState) statePanel(selState);
 
   // matrix
   const docOpts = [['all','All physicians'], ...docs.map(d => [d, docLabel(d)])];
@@ -229,56 +199,53 @@ function scheduling(){
   function hoursSel(){ const d = $('#schDay').value; return d === 'all' ? [...Array(168).keys()] : [...Array(24).keys()].map(h => +d*24 + h); }
   function docsSel(){ const d = $('#schDoc').value; return d === 'all' ? docs : [d]; }
 
-  function drawAll(){ drawKpis(); drawCap(); drawHeat(); drawMoves(); drawAdd(); drawPressure(); drawUtil(); }
+  function drawAll(){ drawKpis(); drawCap(); drawHeat(); drawMoves(); drawUtil(); }
 
   function drawKpis(){
     const ds = docsSel(), hs = hoursSel();
     const b = hs.reduce((a,h) => a + sum('baseline', ds, h), 0), o = hs.reduce((a,h) => a + sum('optimized', ds, h), 0), bk = hs.reduce((a,h) => a + sum('booked', ds, h), 0);
     const full = hs.filter(h => { const c = sum('optimized', ds, h); return c > 0 && sum('booked', ds, h) >= c; }).length;
     const moved = T.shift_reallocation_plan.filter(m => ds.includes(m.doctor_id) && ($('#schDay').value === 'all' || DAYS.indexOf(m.from_day) == $('#schDay').value || DAYS.indexOf(m.to_day) == $('#schDay').value)).reduce((a,m) => a + m.moved_slots, 0);
-    const k = [['Slots before', b], ['Slots after', `${o} <span class="sub ${o>=b?'up':'down'}">${o-b>=0?'+':''}${o-b}</span>`], ['Booked after', `${bk} <span class="sub">(${pct(o ? bk/o : null)})</span>`], ['Slots moved (in/out)', moved], ['Fully-booked hours', full]];
+    const k = [['Previous slots', b], ['Recommended slots', `${o} <span class="sub ${o>=b?'up':'down'}">${o-b>=0?'+':''}${o-b}</span>`], ['Booked (recommended)', `${bk} <span class="sub">(${pct(o ? bk/o : null)})</span>`], ['Slots moved (in/out)', moved], ['Fully-booked hours', full]];
     $('#schKpis').innerHTML = k.map(([l,v]) => `<div class="kpi"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('');
   }
 
   function drawCap(){
     const ds = docsSel(), hs = hoursSel(), week = hs.length === 168;
     chart('capChart', { type:'line', data:{ labels:hs.map(h => week ? hourLabel(h) : String(h%24).padStart(2,'0')+':00'), datasets:[
-      {label:'Before (current)', data:hs.map(h => sum('baseline', ds, h)), borderColor:C.s2, backgroundColor:C.s2, borderWidth:2, pointRadius:0, tension:0, stepped:false},
-      {label:'After (optimized)', data:hs.map(h => sum('optimized', ds, h)), borderColor:C.s1, backgroundColor:C.s1, borderWidth:2, pointRadius:0, tension:0},
-      {label:'Booked after', data:hs.map(h => sum('booked', ds, h)), borderColor:C.s3, backgroundColor:'rgba(60,165,184,.13)', borderWidth:1.5, pointRadius:0, fill:true, borderDash:[4,3]},
+      {label:'Previous schedule', data:hs.map(h => sum('baseline', ds, h)), borderColor:C.s2, backgroundColor:C.s2, borderWidth:2, pointRadius:0, tension:0, stepped:false},
+      {label:'Recommended schedule', data:hs.map(h => sum('optimized', ds, h)), borderColor:C.s1, backgroundColor:C.s1, borderWidth:2, pointRadius:0, tension:0},
+      {label:'Booked (recommended)', data:hs.map(h => sum('booked', ds, h)), borderColor:C.s3, backgroundColor:'rgba(60,165,184,.13)', borderWidth:1.5, pointRadius:0, fill:true, borderDash:[4,3]},
     ]}, options:{ maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', align:'start'}, tooltip:{callbacks:{title:c => hourLabel(hs[c[0].dataIndex]) + ' PT', label:c => `${c.dataset.label}: ${c.raw} slots`}} },
       scales:{ y:scaleY(v => v, {title:{display:true, text:'15-min slots in hour'}}), x:{grid:{display:false}, ticks:{autoSkip:false, maxRotation:0, callback:(v,i) => week ? (i%24===0 ? DAY3[i/24] : (i%24===12 ? '12:00' : '')) : (i%3===0 ? String(hs[i]%24).padStart(2,'0') : '')}} } } });
   }
 
-  function drawHeat(){
-    const view = $('#heatView').value, ds = docsSel(), hs = hoursSel();
-    const cw = hs.length === 168 ? 6 : 36, ch = 26, left = 92, top = 22, W = left + hs.length*cw + 4, H = top + ds.length*ch + 4;
-    const colorFor = (d,h) => {
-      const o = S.optimized[d][h], b = S.baseline[d][h], bk = S.booked[d][h];
-      if (view === 'optimized') return o ? rampColor(BLUE, o/4) : '#f4f5f7';
-      if (view === 'baseline') return b ? rampColor(BLUE, b/4) : '#f4f5f7';
-      if (view === 'util') return o ? (bk >= o ? '#c03434' : rampColor(BLUE, bk/o)) : '#f4f5f7';
-      const dlt = o - b; return dlt > 0 ? rampColor(BLUE.slice(4), dlt/4) : dlt < 0 ? rampColor(RED, -dlt/4) : (o ? '#e9ebef' : '#f8f8f9');
-    };
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${Math.max(W,900)}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-size="11" fill="#5f6470">`;
-    hs.forEach((h,i) => { if (hs.length === 168 ? h%24 === 0 : i%3 === 0) s += `<text x="${left+i*cw+2}" y="14">${hs.length===168 ? DAY3[h/24] : String(h%24).padStart(2,'0')+':00'}</text><line x1="${left+i*cw}" x2="${left+i*cw}" y1="16" y2="${H}" stroke="#d8dbe0"/>`; });
+  function heatSvg(view, ds, hs, outline){
+    const cw = hs.length === 168 ? 6 : 36, ch = 24, left = 92, top = 20, W = left + hs.length*cw + 4, H = top + ds.length*ch + 4;
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="${Math.max(W,900)}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-size="11" fill="#6b6f73">`;
+    hs.forEach((h,i) => { if (hs.length === 168 ? h%24 === 0 : i%3 === 0) s += `<text x="${left+i*cw+2}" y="13">${hs.length===168 ? DAY3[h/24] : String(h%24).padStart(2,'0')+':00'}</text><line x1="${left+i*cw}" x2="${left+i*cw}" y1="15" y2="${H}" stroke="#ddd5c9"/>`; });
     ds.forEach((d,r) => {
-      s += `<text x="${left-8}" y="${top + r*ch + ch/2 + 4}" text-anchor="end" fill="#191919">${docLabel(d)}</text>`;
-      hs.forEach((h,i) => s += `<rect class="cell" data-d="${d}" data-h="${h}" x="${left+i*cw+.5}" y="${top+r*ch+1}" width="${cw-1}" height="${ch-2}" rx="1.5" fill="${colorFor(d,h)}"/>`);
+      s += `<text x="${left-8}" y="${top + r*ch + ch/2 + 4}" text-anchor="end" fill="#2d3238">${docLabel(d)}</text>`;
+      hs.forEach((h,i) => { const v = S[view][d][h], dlt = S.optimized[d][h] - S.baseline[d][h];
+        const stroke = outline && dlt !== 0 && (view === 'optimized' ? dlt > 0 : dlt < 0) ? ` stroke="${view === 'optimized' ? '#0aac23' : '#dc3c3d'}" stroke-width="1.6"` : '';
+        s += `<rect class="cell" data-d="${d}" data-h="${h}" x="${left+i*cw+.5}" y="${top+r*ch+1}" width="${cw-1}" height="${ch-2}" rx="1.5" fill="${v ? rampColor(BLUE.slice(3), (v-1)/3) : '#f1ece4'}"${stroke}/>`; });
     });
-    $('#heatmap').innerHTML = s + '</svg>';
-    $('#heatmap').querySelectorAll('rect.cell').forEach(rc => {
+    return s + '</svg>';
+  }
+  function drawHeat(){
+    const ds = docsSel(), hs = hoursSel(), outline = $('#heatChanges').checked;
+    $('#heatPrev').innerHTML = heatSvg('baseline', ds, hs, outline);
+    $('#heatRec').innerHTML = heatSvg('optimized', ds, hs, outline);
+    document.querySelectorAll('#heatPrev rect.cell, #heatRec rect.cell').forEach(rc => {
       rc.onmousemove = e => { const d = rc.dataset.d, h = +rc.dataset.h, o = S.optimized[d][h], b = S.baseline[d][h], bk = S.booked[d][h];
         const st = S.states[d][h] ? Object.entries(S.states[d][h]).sort((a,b) => b[1]-a[1]).slice(0,5).map(([k,v]) => `${k} ${Math.round(v/15)}`).join(', ') : '';
-        const add = T.added_capacity_plan.find(a => a.doctor_id === d && DAYS.indexOf(a.day)*24 + parseInt(a.time) === h);
-        showTip(e, `<b>${docLabel(d)}</b> · ${hourLabel(h)} PT<br>Before ${b} slots → after ${o} (${o-b>=0?'+':''}${o-b})<br>Booked ${bk}/${o}${o && bk>=o ? ' · <b style="color:#ff8a8a">fully booked</b>' : ''}${add ? `<br><b style="color:#7fc0ff">+${add.added_slots} paid surge slots ($${add.weekly_cost})</b>` : ''}${st ? `<br>Patients by state (slots): ${st}` : ''}`); };
+        showTip(e, `<b>${docLabel(d)}</b> · ${hourLabel(h)} PT<br>Previous: ${b} slots · Recommended: ${o} slots${o-b ? ` (${o-b>0?'+':''}${o-b})` : ''}<br>Booked (recommended): ${bk}/${o}${st ? `<br>Patients by state (slots): ${st}` : ''}`); };
       rc.onmouseleave = hideTip;
     });
-    const ramp = c => `<span class="ramp">${c.map(x => `<span style="background:${x}"></span>`).join('')}</span>`;
-    $('#heatLegend').innerHTML = view === 'change' ? `${ramp(RED.slice().reverse())} slots removed &nbsp; <span class="sw" style="background:#e9ebef;margin:0"></span> unchanged &nbsp; ${ramp(BLUE.slice(4))} slots added or moved in`
-      : view === 'util' ? `0% booked ${ramp(BLUE)} 99% &nbsp; <span class="sw" style="background:#c03434;margin:0"></span> 100% booked (stock-out) &nbsp; <span class="sw" style="background:#f4f5f7;margin:0"></span> off shift`
-      : `1 slot ${ramp(BLUE.slice(3))} 4 slots (full hour) &nbsp; <span class="sw" style="background:#f4f5f7;margin:0"></span> off shift`;
+    const ramp = `<span class="ramp">${BLUE.slice(3).map(x => `<span style="background:${x}"></span>`).join('')}</span>`;
+    $('#heatLegend').innerHTML = `Open 15-min slots in the hour: 1 ${ramp} 4 &nbsp; <span class="sw" style="background:#f1ece4;margin:0"></span> off shift` +
+      (outline ? ` &nbsp; <span class="sw" style="background:#fff;border:2px solid #dc3c3d;margin:0"></span> hours cut in the recommended schedule &nbsp; <span class="sw" style="background:#fff;border:2px solid #0aac23;margin:0"></span> hours added or moved in` : '');
   }
 
   function drawMoves(){
@@ -294,32 +261,6 @@ function scheduling(){
     ], { sort:'from', asc:true });
   }
 
-  function drawAdd(){
-    const ds = docsSel(), day = $('#schDay').value;
-    const rows = T.added_capacity_plan.filter(a => ds.includes(a.doctor_id) && (day === 'all' || DAYS.indexOf(a.day) == day)).map(a => {
-      const h = DAYS.indexOf(a.day)*24 + parseInt(a.time), c = sum('optimized', docs, h), bk = sum('booked', docs, h);
-      return {...a, h, net:`${bk}/${c}`, netu: c ? bk/c : null}; });
-    table('#addTable', rows, [
-      {key:'doctor_id', label:'Physician', fmt:docLabel},
-      {key:'h', label:'When (PT)', fmt:(v,a) => `${a.day} ${a.time}`},
-      {key:'added_slots', label:'Slots', num:1},
-      {key:'added_physician_hours', label:'Hours', num:1},
-      {key:'weekly_cost', label:'Cost / wk', num:1, fmt:money},
-      {key:'netu', label:'Network booked in hour', num:1, fmt:(v,a) => `${a.net} (${pct(v)})`},
-    ], { sort:'h', asc:true });
-  }
-
-  function drawPressure(){
-    const ds = docsSel(), hs = hoursSel();
-    const rows = hs.map(h => { const c = sum('optimized', ds, h), b = sum('baseline', ds, h), bk = sum('booked', ds, h); return {h, c, b, bk, u: c ? bk/c : null, open: c - bk}; }).filter(r => r.c > 0);
-    table('#pressureTable', rows, [
-      {key:'h', label:'Hour (PT)', fmt:hourLabel},
-      {key:'b', label:'Slots before', num:1}, {key:'c', label:'Slots after', num:1},
-      {key:'bk', label:'Booked', num:1}, {key:'open', label:'Open', num:1},
-      {key:'u', label:'Booked share', num:1, get:r => r.u == null ? null : r.u*1000 + r.bk, fmt:(v,r) => r.u >= 1 ? `<span class="pill bad">100% · stock-out</span>` : pct(r.u)},
-    ], { sort:'u' });
-  }
-
   function drawUtil(){
     const U = T.physician_utilization.slice().sort((a,b) => b.utilization - a.utilization);
     const sel = $('#schDoc').value;
@@ -331,7 +272,7 @@ function scheduling(){
   }
 
   ['#schDoc','#schDay'].forEach(s => $(s).onchange = drawAll);
-  $('#heatView').onchange = drawHeat;
+  $('#heatChanges').onchange = drawHeat;
   drawAll();
 }
 
