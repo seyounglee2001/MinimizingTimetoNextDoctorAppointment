@@ -1,22 +1,17 @@
 # Prosper Medical · Capacity & Licensing Dashboard
 
-Static dashboard (no build step) for the licensing (Problem 1) and scheduling (Problem 2) model outputs.
+Upload **everything in this folder** to the root of your GitHub repo, keeping the folders as they are:
 
-## Publish on GitHub Pages
-1. Create a repo and upload everything in this folder (keep the folder structure).
-2. Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)` → Save.
-3. Open `https://<your-user>.github.io/<repo>/`.
+```
+index.html        styles.css        app.js        .nojekyll
+assets/prosper-logo.png
+data/data.js      ← all dashboard data AND the US map shapes (required)
+data/*.png        ← model figures shown on the Scheduling tab
+data/*.csv        ← raw model outputs (reference)
+vendor/chart.umd.min.js   ← chart library (required)
+tools/            ← scripts to rebuild data from a new model run
+```
 
-You can also just open `index.html` locally — it works without a server.
+Then: Settings → Pages → Deploy from a branch → `main` / `(root)`. After uploading, hard-refresh once (Cmd+Shift+R).
 
-## Files
-- `index.html`, `styles.css`, `app.js`: the dashboard
-- `vendor/chart.umd.min.js`: Chart.js 4.4.1 (bundled so the site has no external dependencies)
-- `data/data.js`: all model outputs bundled for the page (generated from the CSVs + minute-level schedule, aggregated to hourly)
-- `data/*.csv`, `data/*.png`: original model outputs (source data)
-
-## Updating with a new model run
-Re-run `build_data.py` (in `tools/`) pointing at the new CSV exports; it rewrites `data/data.js` and `data/*.csv`.
-
-Deep links: `#licensing`, `#scheduling`, `#sensitivity`.
-- `data/us_states.js`: US state borders (from the us-atlas project, Albers projection)
+Rebuild data from a new model run (run from this folder): `python tools/build_data.py path/to/model_exports`
