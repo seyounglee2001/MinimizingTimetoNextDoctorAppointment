@@ -124,10 +124,14 @@ function licensing(){
     // legend: one swatch per bin, with how many states fall in it
     const counts = DIV.map(() => 0); let none = 0;
     states.forEach(st => { const s = SR[st]; if (!s || !s.forecast_demand) none++; else counts[binOf(s.demand_coverage)]++; });
-    $('#mapLegend').innerHTML = `<div class="lg-title">Share of state demand met <span class="muted">(served ÷ demand)</span></div>
-      <div class="lg-row">${DIV.map((c,i) => `<div class="lg-item"><span class="lgs" style="background:${c}"></span><span>${BIN_LABELS[i]}</span><span class="muted">${counts[i]} state${counts[i]===1?'':'s'}</span></div>`).join('')}
-      <div class="lg-item"><span class="lgs hatch"></span><span>No demand</span><span class="muted">${none} state${none===1?'':'s'}</span></div></div>
-      <div class="muted" style="margin-top:6px"><b style="color:#2d3238">✓</b> and a dark outline mark a state with a recommended license buy.</div>`;
+    const ticks = ['0%','50%','75%','85%','90%','95%','100%'];
+    $('#mapLegend').innerHTML = `<div class="lg-title">Share of state demand met <span class="muted">(served ÷ demand) · red = less met, blue = more met</span></div>
+      <div class="gauge-wrap">
+        <div class="gauge">${DIV.map((c,i) => `<div class="gseg" style="background:${c}" title="${BIN_LABELS[i]}: ${counts[i]} states"></div>`).join('')}</div>
+        <div class="gticks">${ticks.map((t,i) => `<span style="left:${i/6*100}%">${t}</span>`).join('')}</div>
+        <div class="gcounts">${counts.map(n => `<span>${n} state${n===1?'':'s'}</span>`).join('')}</div>
+      </div>
+      <div class="lg-foot"><span class="lgs hatch"></span> No demand this week (${none} state${none===1?'':'s'}) &nbsp;·&nbsp; <b>✓</b> + dark outline = recommended license buy</div>`;
   }
   function statePanel(st){
     const s = SR[st], rows = has[st];
