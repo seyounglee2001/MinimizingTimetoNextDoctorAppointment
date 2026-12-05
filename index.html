@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 <script src="vendor/chart.umd.min.js"></script>
 <script src="data/data.js"></script>
+<script src="data/us_states.js"></script>
 </head>
 <body>
 <header class="top">
@@ -16,90 +17,41 @@
       <h1>Capacity &amp; Licensing Dashboard</h1>
     </div>
     <nav id="tabs">
-      <a href="#overview" data-tab="overview">Overview</a>
       <a href="#licensing" data-tab="licensing">1 · Licensing</a>
       <a href="#scheduling" data-tab="scheduling">2 · Scheduling</a>
       <a href="#sensitivity" data-tab="sensitivity">Sensitivity</a>
-      <a href="#data" data-tab="data">Data &amp; notes</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
 
-<!-- ============ OVERVIEW ============ -->
-<section id="overview" class="tab">
-  <div class="intro">
-    <p>Representative week (Mon 22 – Sun 28 Feb 2027, Pacific time), p50 demand forecast, 8 clinical physicians.
-    The <b>Integrated</b> plan combines new licenses, shift reallocation and a few incentive-paid extra slots.</p>
-  </div>
-  <div class="kpis" id="kpis"></div>
-
-  <div class="card">
-    <div class="card-head">
-      <h2>Scenario comparison</h2>
-      <div class="filters">
-        <label>Metric
-          <select id="scenMetric">
-            <option value="demand_coverage">Demand coverage</option>
-            <option value="served_demand">Served appointments</option>
-            <option value="unmet_demand">Unmet appointments</option>
-            <option value="adjusted_revenue">Adjusted revenue ($/wk)</option>
-            <option value="wait_penalty">Wait penalty ($/wk)</option>
-            <option value="minimum_physician_utilization">Minimum physician utilization</option>
-            <option value="average_physician_utilization">Average physician utilization</option>
-          </select>
-        </label>
-      </div>
-    </div>
-    <div class="chart-box h300"><canvas id="scenChart"></canvas></div>
-    <div class="table-wrap"><table id="scenTable"></table></div>
-  </div>
-
-  <div class="grid2">
-    <a class="card nav-card" href="#licensing">
-      <div class="eyebrow">Problem 1</div>
-      <h2>Licensing portfolio</h2>
-      <p>Which doctor–state licenses to buy next. Explore the license matrix, state coverage map and the candidate list.</p>
-      <span class="go">Open →</span>
-    </a>
-    <a class="card nav-card" href="#scheduling">
-      <div class="eyebrow">Problem 2</div>
-      <h2>Schedule shifting &amp; incremental capacity</h2>
-      <p>Where capacity moves, which hours are fully booked, and which slots are worth bonus / surge pay.</p>
-      <span class="go">Open →</span>
-    </a>
-  </div>
-</section>
-
 <!-- ============ LICENSING ============ -->
 <section id="licensing" class="tab">
   <div class="intro">
     <h2 class="sec">Problem 1 · Which doctor–state licenses should we buy next?</h2>
-    <p>The model picked licenses to maximize adjusted revenue (served-appointment revenue minus wait penalty) net of license cost, amortized over 104 weeks.</p>
+    <p>Typical (p50) demand week. Click a state, or a recommended-buy card, to see its detail and the projected effect of the license.</p>
   </div>
 
   <div class="rec-row" id="recCards"></div>
 
   <div class="card">
     <div class="card-head">
-      <h2>State demand map</h2>
+      <div><h2>State demand map</h2>
+      <div class="muted small-t">State demand = weekly appointment requests from patients located in that state (p50 forecast).</div></div>
       <div class="filters">
         <label>Color by
           <select id="mapMetric">
-            <option value="unmet_demand">Unmet appointments</option>
-            <option value="demand_coverage">Demand coverage</option>
-            <option value="forecast_demand">Forecast demand</option>
-            <option value="licensed">Physicians licensed</option>
+            <option value="coverage">Share of demand met</option>
+            <option value="unmet">Unmet appointments</option>
           </select>
         </label>
       </div>
     </div>
     <div class="map-layout">
-      <div id="tileMap" class="tile-map"></div>
-      <div id="statePanel" class="state-panel"><p class="muted">Click a state to see who can serve it and which licenses could be added.</p></div>
+      <div><div id="usMap" class="us-map"></div><div class="map-legend" id="mapLegend"></div></div>
+      <div id="statePanel" class="state-panel"></div>
     </div>
-    <div class="legend" id="mapLegend"></div>
   </div>
 
   <div class="card">
@@ -137,7 +89,6 @@
         <label><input type="checkbox" id="candUnmet" checked> Only states with unmet demand</label>
       </div>
     </div>
-    <p class="note">“Unmet per $1k” is a screening ratio for the team (state unmet appointments ÷ license cost × 1,000), not a model output. A high ratio flags a pairing worth re-testing in the model; the physician must also have open hours when that state's patients book.</p>
     <div class="table-wrap scroll"><table id="candTable"></table></div>
   </div>
 </section>
@@ -146,7 +97,7 @@
 <section id="scheduling" class="tab">
   <div class="intro">
     <h2 class="sec">Problem 2 · Shift schedules and add capacity where demand is lumpy</h2>
-    <p>Each slot is 15 minutes. “Before” is rebuilt from the optimized schedule by reversing the shift-reallocation and added-capacity plans.</p>
+    <p>Typical (p50) demand week, Pacific time. Each slot is 15 minutes.</p>
   </div>
 
   <div class="sticky-filters card">
@@ -208,7 +159,6 @@
 
   <div class="card">
     <div class="card-head"><h2>Model figures</h2></div>
-    <p class="note">Hourly demand is not in the exported CSVs, so the demand curve is shown from the model's own figure.</p>
     <img src="data/demand_vs_capacity.png" alt="Demand versus capacity by hour of week" class="fig">
     <img src="data/before_after_schedules.png" alt="Current versus optimized physician schedule" class="fig">
   </div>
@@ -218,7 +168,12 @@
 <section id="sensitivity" class="tab">
   <div class="intro">
     <h2 class="sec">How robust is the Integrated plan?</h2>
-    <p>The Integrated model re-solved under low/median/high demand (p10/p50/p90) and with physician capacity scaled to 80%, 100% and 120%.</p>
+    <p>The Integrated plan re-solved under three demand forecasts and with physician capacity scaled to 80%, 100% and 120%.</p>
+  </div>
+  <div class="pcards">
+    <div class="pcard"><div class="ptag">p10</div><h3>Low-demand week</h3><p>The 10th percentile of the forecast: only 1 week in 10 is expected to be quieter than this.</p><div class="pval" id="p10v"></div></div>
+    <div class="pcard"><div class="ptag">p50</div><h3>Typical week</h3><p>The median forecast: half of weeks above, half below. All licensing and scheduling pages use this case.</p><div class="pval" id="p50v"></div></div>
+    <div class="pcard"><div class="ptag">p90</div><h3>High-demand week</h3><p>The 90th percentile: only 1 week in 10 is expected to be busier. Use it to size surge capacity.</p><div class="pval" id="p90v"></div></div>
   </div>
   <div class="card">
     <div class="card-head">
@@ -226,7 +181,7 @@
       <div class="filters">
         <label>Test
           <select id="sensType">
-            <option value="demand">Demand forecast</option>
+            <option value="demand">Demand forecast (p10 / p50 / p90)</option>
             <option value="capacity">Capacity multiplier</option>
           </select>
         </label>
@@ -245,21 +200,6 @@
     </div>
     <div class="chart-box h300"><canvas id="sensChart"></canvas></div>
     <div class="table-wrap"><table id="sensTable"></table></div>
-  </div>
-  <div class="callouts" id="sensNotes"></div>
-</section>
-
-<!-- ============ DATA ============ -->
-<section id="data" class="tab">
-  <div class="intro"><h2 class="sec">Data, method and caveats</h2></div>
-  <div class="callouts" id="caveats"></div>
-  <div class="card">
-    <h2>Physician roster</h2>
-    <div class="table-wrap"><table id="rosterTable"></table></div>
-  </div>
-  <div class="card">
-    <h2>Download source files</h2>
-    <ul class="downloads" id="downloads"></ul>
   </div>
 </section>
 

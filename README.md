@@ -13,9 +13,10 @@ You can also just open `index.html` locally — it works without a server.
 - `index.html`, `styles.css`, `app.js`: the dashboard
 - `vendor/chart.umd.min.js`: Chart.js 4.4.1 (bundled so the site has no external dependencies)
 - `data/data.js`: all model outputs bundled for the page (generated from the CSVs + minute-level schedule, aggregated to hourly)
-- `data/*.csv`, `data/*.png`: original model outputs (downloadable from the "Data & notes" tab)
+- `data/*.csv`, `data/*.png`: original model outputs (source data)
 
 ## Updating with a new model run
 Re-run `build_data.py` (in `tools/`) pointing at the new CSV exports; it rewrites `data/data.js` and `data/*.csv`.
 
-Deep links: `#overview`, `#licensing`, `#scheduling`, `#sensitivity`, `#data`.
+Deep links: `#licensing`, `#scheduling`, `#sensitivity`.
+- `data/us_states.js`: US state borders (from the us-atlas project, Albers projection)

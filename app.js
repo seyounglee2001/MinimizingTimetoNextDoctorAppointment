@@ -53,50 +53,14 @@ const metricName = { demand_coverage:'Demand coverage', served_demand:'Served ap
 /* ---------- tabs ---------- */
 const rendered = {};
 function showTab(){
-  const id = (location.hash || '#overview').slice(1).split('?')[0];
-  const tab = document.getElementById(id) ? id : 'overview';
+  const id = (location.hash || '#licensing').slice(1).split('?')[0];
+  const tab = document.getElementById(id) ? id : 'licensing';
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === tab));
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
-  if (!rendered[tab]) { rendered[tab] = true; ({overview, licensing, scheduling, sensitivity, data})[tab](); }
+  if (!rendered[tab]) { rendered[tab] = true; ({licensing, scheduling, sensitivity})[tab](); }
   window.scrollTo(0,0);
 }
 addEventListener('hashchange', showTab);
-
-/* ================= OVERVIEW ================= */
-function overview(){
-  const S = T.scenario_summary, base = S.find(s => s.scenario === 'Baseline'), integ = S.find(s => s.scenario === 'Integrated');
-  const delta = (a,b,fmt,goodUp=true) => { const d = b - a; const good = goodUp ? d >= 0 : d <= 0; return `<span class="${good?'up':'down'}">${d>=0?'+':'−'}${fmt(Math.abs(d))}</span>`; };
-  const k = [
-    ['Demand coverage', pct(integ.demand_coverage), `${delta(base.demand_coverage, integ.demand_coverage, v => (v*100).toFixed(1)+' pts')} vs baseline ${pct(base.demand_coverage)}`],
-    ['Unmet appointments / wk', integ.unmet_demand, `${delta(base.unmet_demand, integ.unmet_demand, num, false)} vs baseline ${base.unmet_demand}`],
-    ['Adjusted revenue / wk', money(integ.adjusted_revenue), `${delta(base.adjusted_revenue, integ.adjusted_revenue, money)} vs baseline`],
-    ['Min physician utilization', pct(integ.minimum_physician_utilization), `85% target <span class="pill ${integ.meets_85_percent_target?'good':'bad'}">${integ.meets_85_percent_target?'✓ met':'✗ missed'}</span>`],
-    ['Plan levers', `${integ.new_licenses} licenses`, `${integ.shifted_slots} slots moved · ${integ.added_slots} added · ${money(integ.license_cost)} licenses + ${money(integ.added_cost)}/wk`],
-  ];
-  $('#kpis').innerHTML = k.map(([l,v,s]) => `<div class="kpi"><div class="lab">${l}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
-
-  const draw = () => {
-    const m = $('#scenMetric').value, f = metricFmt(m);
-    chart('scenChart', { type:'bar', data:{ labels:S.map(s => s.scenario), datasets:[{ label:metricName[m], data:S.map(s => s[m]),
-      backgroundColor:S.map(s => s.scenario === 'Integrated' ? C.s1 : s.scenario === 'Baseline' ? '#9aa3b2' : '#9dc8f7'), borderRadius:4, borderSkipped:'bottom', maxBarThickness:70 }]},
-      options:{ maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c => `${metricName[m]}: ${f(c.raw)}`}} },
-        scales:{ y:scaleY(f), x:{grid:{display:false}} } } });
-  };
-  $('#scenMetric').onchange = draw; draw();
-  table('#scenTable', S, [
-    {key:'scenario', label:'Scenario', fmt:v => `<b>${v}</b>`},
-    {key:'served_demand', label:'Served', num:1},
-    {key:'unmet_demand', label:'Unmet', num:1},
-    {key:'demand_coverage', label:'Coverage', num:1, fmt:pct},
-    {key:'adjusted_revenue', label:'Adj. revenue', num:1, fmt:money},
-    {key:'new_licenses', label:'New licenses', num:1},
-    {key:'license_cost', label:'License cost', num:1, fmt:money},
-    {key:'shifted_slots', label:'Moved slots', num:1},
-    {key:'added_slots', label:'Added slots', num:1},
-    {key:'minimum_physician_utilization', label:'Min util.', num:1, fmt:pct},
-    {key:'meets_85_percent_target', label:'85% target', fmt:v => `<span class="pill ${v?'good':'bad'}">${v?'✓ met':'✗ missed'}</span>`},
-  ], { rowClass: r => r.scenario === 'Integrated' ? 'hl' : '' });
-}
 
 /* ================= LICENSING ================= */
 function licensing(){
@@ -106,62 +70,104 @@ function licensing(){
   const nLic = st => has[st].filter(d => d.decision !== 'DO_NOT_BUY').length;
   const mv = Object.fromEntries(T.license_marginal_value.map(m => [m.doctor_id+m.state, m]));
 
-  // recommendation cards
+  // recommendation cards (click to focus the state)
   $('#recCards').innerHTML = T.selected_licenses.map(s => {
-    const m = mv[s.doctor_id+s.state] || {}, st = SR[s.state] || {};
-    const wk = s.license_cost/104, loss = m.adjusted_revenue_loss_without_license;
-    const payback = loss > 0 ? `${Math.ceil(s.license_cost/loss)} weeks` : 'not measurable';
-    const flag = !(loss > 0) ? `<div class="flag">⚠ Removing this license changed neither appointments nor revenue in the marginal-value test, so its return is unproven. Re-test before buying.</div>`
-      : m.incremental_appointments < 0 ? `<div class="flag">⚠ Marginal test shows ${m.incremental_appointments} incremental appointments but $${loss}/wk revenue protected. The gain is in shorter waits, not volume.</div>` : '';
-    return `<div class="rec"><div class="eyebrow" style="color:var(--good-ink)">✓ Recommended buy</div>
+    const m = mv[s.doctor_id+s.state] || {}, loss = m.adjusted_revenue_loss_without_license;
+    return `<div class="rec" data-state="${s.state}" role="button" tabindex="0"><div class="eyebrow" style="color:var(--good-ink)">✓ Recommended buy</div>
       <div class="big">${s.state} license · ${docLabel(s.doctor_id)}</div>
-      <dl><dt>One-time cost</dt><dd>${money(s.license_cost)} (${money(wk)}/wk over 104 wks)</dd>
-      <dt>Appointments assigned via license</dt><dd>${s.assigned_appointments} / wk</dd>
-      <dt>Incremental appointments</dt><dd>${m.incremental_appointments ?? '–'}</dd>
-      <dt>Revenue lost without it</dt><dd>${loss != null ? money(loss)+'/wk' : '–'}</dd>
-      <dt>Simple payback</dt><dd>${payback}</dd>
-      <dt>${s.state} demand / unmet</dt><dd>${st.forecast_demand} / ${st.unmet_demand} (coverage ${pct(st.demand_coverage)})</dd></dl>${flag}</div>`;
+      <dl><dt>One-time cost</dt><dd>${money(s.license_cost)} (${money(s.license_cost/104)}/wk over 2 yrs)</dd>
+      <dt>Appointments routed via license</dt><dd>${s.assigned_appointments} / wk</dd>
+      <dt>Revenue protected</dt><dd>${loss != null ? money(loss)+'/wk' : '–'}</dd></dl>
+      <div class="go" style="margin-top:8px">See projection →</div></div>`;
   }).join('');
+  document.querySelectorAll('.rec').forEach(c => c.onclick = () => { selState = c.dataset.state; drawMap(); statePanel(selState); $('#usMap').scrollIntoView({behavior:'smooth', block:'start'}); });
 
-  // tile map
-  const TILE = {AK:[0,0],ME:[11,0],VT:[10,1],NH:[11,1],WA:[1,2],ID:[2,2],MT:[3,2],ND:[4,2],MN:[5,2],IL:[6,2],WI:[7,2],MI:[8,2],NY:[9,2],RI:[10,2],MA:[11,2],
-    OR:[1,3],NV:[2,3],WY:[3,3],SD:[4,3],IA:[5,3],IN:[6,3],OH:[7,3],PA:[8,3],NJ:[9,3],CT:[10,3],CA:[1,4],UT:[2,4],CO:[3,4],NE:[4,4],MO:[5,4],KY:[6,4],WV:[7,4],VA:[8,4],MD:[9,4],DE:[10,4],
-    AZ:[2,5],NM:[3,5],KS:[4,5],AR:[5,5],TN:[6,5],NC:[7,5],SC:[8,5],DC:[9,5],OK:[4,6],LA:[5,6],MS:[6,6],AL:[7,6],GA:[8,6],HI:[0,7],TX:[4,7],FL:[9,7]};
-  let selState = null;
-  const mapEl = $('#tileMap');
+  // ---- US map ----
+  const US = window.US_STATES;
+  const recCount = st => has[st].filter(d => d.decision === 'BUY').length;
+  const maxRec = Math.max(1, ...states.map(recCount));
+  const BINS = {
+    coverage: { cuts:[.5,.75,.85,.9,.95], labels:['<50%','50–75%','75–85%','85–90%','90–95%','≥95%'], v: s => s.demand_coverage },
+    unmet:    { cuts:[1,2,3,4,5], labels:['0','1','2','3','4','5+'], v: s => s.unmet_demand },
+  };
+  const DIV = ['#b52a2a','#e05656','#f2a7a7','#e6e6e6','#84b9f3','#2370cd']; // red (bad) -> gray -> blue (good)
+  const binIdx = (m, v) => { const c = BINS[m].cuts; let i = 0; while (i < c.length && v >= c[i]) i++; return i; };
+  const colorIdx = (m, v) => m === 'coverage' ? binIdx(m, v) : 5 - binIdx(m, v);
+  const darken = (hex, k) => { const n = parseInt(hex.slice(1),16); const f = c => Math.round(c*(1-k)).toString(16).padStart(2,'0'); return '#' + f(n>>16) + f((n>>8)&255) + f(n&255); };
+  const shade = n => n ? Math.min(.62, .38 + .12*(n-1)) : 0;
+  function stateFill(st){
+    const s = SR[st], m = $('#mapMetric').value;
+    if (!s || !s.forecast_demand) return '#f4f4f4';
+    return darken(DIV[colorIdx(m, BINS[m].v(s))], shade(recCount(st)));
+  }
+  const SMALL = ['VT','NH','MA','RI','CT','NJ','DE','MD','DC'];
   function drawMap(){
     const m = $('#mapMetric').value;
-    const val = st => m === 'licensed' ? nLic(st) : SR[st]?.[m];
-    const vals = states.map(val).filter(v => v != null);
-    const max = Math.max(...vals), min = m === 'demand_coverage' ? Math.min(...vals) : 0;
-    const fmt = m === 'demand_coverage' ? v => v == null ? 'n/a' : Math.round(v*100)+'%' : v => v;
-    // coverage: low coverage = dark (problem); others: high = dark
-    const t = v => m === 'demand_coverage' ? (1 - (v - min)/(1 - min || 1)) : (v - min)/(max - min || 1);
-    mapEl.innerHTML = '';
-    mapEl.style.gridTemplateRows = 'repeat(8, auto)';
-    states.forEach(st => {
-      const [c,r] = TILE[st]; const v = val(st);
-      const bg = v == null ? '#f0f0f0' : rampColor(BLUE.slice(1), t(v));
-      const d = el('div', {class:'tile' + (st === selState ? ' sel' : ''), style:`grid-column:${c+1};grid-row:${r+1};background:${bg};color:${textOn(bg)}`}, `${st}<small>${fmt(v)}</small>`);
-      d.onmousemove = e => { const s = SR[st]; showTip(e, `<b>${st}</b><br>Demand ${s.forecast_demand} · served ${s.served_demand} · unmet ${s.unmet_demand}<br>Coverage ${pct(s.demand_coverage)}<br>${nLic(st)} of ${docs.length} physicians licensed`); };
-      d.onmouseleave = hideTip; d.onclick = () => { selState = st; drawMap(); statePanel(st); };
-      mapEl.appendChild(d);
+    let svg = `<svg viewBox="0 0 1000 615" xmlns="http://www.w3.org/2000/svg" font-size="10.5" font-weight="600">`;
+    states.forEach(st => { const g = US[st]; if (!g) return;
+      svg += `<path class="st${st===selState?' sel':''}${recCount(st)?' rec':''}" data-s="${st}" d="${g.d}" fill="${stateFill(st)}"/>`; });
+    states.forEach(st => { const g = US[st]; if (!g || SMALL.includes(st)) return; const f = stateFill(st), mark = recCount(st) ? '✓ ' : '';
+      svg += `<text class="lbl" x="${g.c[0]}" y="${g.c[1]+4}" text-anchor="middle" fill="${textOn(f)}">${mark}${st}</text>`; });
+    SMALL.forEach((st,i) => { const g = US[st], y = 118 + i*23, f = stateFill(st);
+      svg += `<line x1="${g.c[0]}" y1="${g.c[1]}" x2="928" y2="${y}" stroke="#9aa0aa" stroke-width=".8"/>
+        <rect class="st${st===selState?' sel':''}" data-s="${st}" x="930" y="${y-8}" width="22" height="16" rx="3" fill="${f}"/>
+        <text x="957" y="${y+4}" fill="#191919">${recCount(st)?'✓ ':''}${st}</text>`; });
+    $('#usMap').innerHTML = svg + '</svg>';
+    $('#usMap').querySelectorAll('.st').forEach(p => {
+      const st = p.dataset.s;
+      p.onmousemove = e => { const s = SR[st], n = recCount(st); showTip(e, `<b>${st}</b>${n ? ` · <b style="color:#7be08a">${n} recommended buy${n>1?'s':''}</b>` : ''}<br>Demand ${s.forecast_demand}/wk · served ${s.served_demand} · unmet ${s.unmet_demand}<br>Demand met ${pct(s.demand_coverage)}<br>${nLic(st)} of ${docs.length} physicians licensed`); };
+      p.onmouseleave = hideTip; p.onclick = () => { selState = st; drawMap(); statePanel(st); };
     });
-    const lo = m === 'demand_coverage' ? 'high coverage' : 'low', hi = m === 'demand_coverage' ? 'low coverage' : 'high';
-    $('#mapLegend').innerHTML = `${lo} <span class="ramp">${BLUE.slice(1).map(c => `<span style="background:${c}"></span>`).join('')}</span> ${hi} &nbsp;·&nbsp; darker = more attention needed`;
+    // bivariate legend: columns = met/unmet bins, rows = # recommended buys
+    const B = BINS[m], order = m === 'coverage' ? [0,1,2,3,4,5] : [0,1,2,3,4,5];
+    const rows = [...Array(maxRec+1).keys()];
+    let lg = `<div class="lg-title">${m === 'coverage' ? 'Share of state demand met' : 'Unmet appointments per week'} <span class="muted">· red = more unmet, blue = better met</span></div><table class="lg"><tr><td></td>${order.map(i => `<td class="lgh">${B.labels[i]}</td>`).join('')}</tr>`;
+    rows.forEach(n => { lg += `<tr><td class="lgr">${n === 0 ? 'No recommended buy' : n + ' recommended buy' + (n>1?'s':'')}</td>${order.map(i => `<td><span class="lgs" style="background:${darken(DIV[m==='coverage'?i:5-i], shade(n))}"></span></td>`).join('')}</tr>`; });
+    $('#mapLegend').innerHTML = lg + `</table><div class="muted" style="margin-top:4px">Darker shade = more recommended license pairings in the state. Gray = no demand this week.</div>`;
   }
   function statePanel(st){
     const s = SR[st], rows = has[st];
+    const buys = rows.filter(r => r.decision === 'BUY');
     const lic = rows.filter(r => r.decision === 'EXISTING').map(r => docLabel(r.doctor_id));
-    const buy = rows.filter(r => r.decision === 'BUY');
     const cand = rows.filter(r => r.decision === 'DO_NOT_BUY').sort((a,b) => a.cost - b.cost);
-    $('#statePanel').innerHTML = `<h3>${st}</h3>
-      <div>Forecast <b>${s.forecast_demand}</b> · served <b>${s.served_demand}</b> · unmet <b>${s.unmet_demand}</b> · coverage <b>${pct(s.demand_coverage)}</b></div>
-      <p style="margin:8px 0 2px"><b>Licensed (${lic.length + buy.length}/${docs.length})</b></p><div class="muted">${lic.join(', ') || 'none'}</div>
-      ${buy.length ? `<p style="margin:8px 0 2px"><b>Recommended buy</b></p><ul>${buy.map(b => `<li>${docLabel(b.doctor_id)} · ${money(b.cost)}</li>`).join('')}</ul>` : ''}
-      <p style="margin:8px 0 2px"><b>Could still license</b></p>${cand.length ? `<ul>${cand.map(c => `<li>${docLabel(c.doctor_id)} · ${money(c.cost)}</li>`).join('')}</ul>` : '<div class="muted">Every physician is already licensed here.</div>'}`;
+    let h = `<h3>${st} ${buys.length ? '<span class="pill good">✓ recommended buy</span>' : ''}</h3>
+      <div class="statrow"><div><b>${s.forecast_demand}</b><span>demand / wk</span></div><div><b>${s.served_demand}</b><span>served</span></div><div><b>${s.unmet_demand}</b><span>unmet</span></div><div><b>${pct(s.demand_coverage)}</b><span>met</span></div></div>`;
+    buys.forEach((b,i) => {
+      const sel = T.selected_licenses.find(x => x.doctor_id === b.doctor_id && x.state === st) || {};
+      const m = mv[b.doctor_id+st] || {}, loss = m.adjusted_revenue_loss_without_license || 0, inc = m.incremental_appointments ?? 0;
+      const routed = sel.assigned_appointments || 0, before = lic.length, after = lic.length + buys.length;
+      const be = loss > 0 ? Math.ceil(b.cost / loss) : null, net2 = loss*104 - b.cost;
+      h += `<div class="proj"><div class="proj-h">Projection · ${docLabel(b.doctor_id)} licensed in ${st} (${money(b.cost)})</div>
+        <table class="ba"><tr><th></th><th>Before</th><th>After</th></tr>
+        <tr><td>Physicians who can see ${st} patients</td><td>${before}</td><td><b>${after}</b> <span class="up">+${buys.length}</span></td></tr>
+        <tr><td>${st} appointments this physician takes</td><td>0</td><td><b>${routed}</b> / wk <span class="muted">(${pct(routed/s.forecast_demand)} of ${st} demand)</span></td></tr>
+        <tr><td>Network appointments served</td><td>–</td><td><b>${inc>=0?'+':''}${inc}</b> / wk</td></tr>
+        <tr><td>Adjusted revenue protected</td><td>–</td><td><b>${money(loss)}</b> / wk</td></tr>
+        <tr><td>Break-even</td><td></td><td><b>${be ? `week ${be}` : 'not reached'}</b></td></tr>
+        <tr><td>Net value after 2 years</td><td></td><td><b class="${net2>=0?'up':'down'}">${net2>=0?'+':'−'}${money(Math.abs(net2))}</b></td></tr></table>
+        <div class="bar-h">How ${st} demand is covered with the license</div>
+        <div class="stack"><span style="flex:${s.served_demand-routed};background:#9dc8f7" title="Existing physicians">${s.served_demand-routed}</span><span style="flex:${routed};background:#0aac23;color:#fff" title="New license">${routed}</span><span style="flex:${Math.max(s.unmet_demand,.0001)};background:#e05656;color:#fff" title="Unmet">${s.unmet_demand||''}</span></div>
+        <div class="stack-lg"><span><i style="background:#9dc8f7"></i>Existing physicians</span><span><i style="background:#0aac23"></i>New license</span><span><i style="background:#e05656"></i>Still unmet</span></div>
+        <div class="bar-h">2-year cumulative value vs license cost</div>
+        <div class="chart-box" style="height:180px"><canvas id="proj${i}"></canvas></div>
+        ${loss <= 0 ? `<div class="flag">The model's marginal test shows no network gain from this license yet: the ${routed} appointments shift onto ${docLabel(b.doctor_id)} rather than adding volume. The value depends on freeing other physicians' time.</div>` : inc < 0 ? `<div class="flag">The gain comes from shorter waits (lower wait penalty), not extra volume.</div>` : ''}
+      </div>`;
+    });
+    h += `<p class="ph">Licensed physicians (${lic.length + buys.length}/${docs.length})</p><div class="muted">${[...lic, ...buys.map(b => docLabel(b.doctor_id) + ' (new)')].join(', ') || 'none'}</div>
+      <p class="ph">Could still license</p>${cand.length ? `<ul>${cand.map(c => `<li>${docLabel(c.doctor_id)} · ${money(c.cost)}</li>`).join('')}</ul>` : '<div class="muted">Every physician is already licensed here.</div>'}`;
+    $('#statePanel').innerHTML = h;
+    buys.forEach((b,i) => {
+      const m = mv[b.doctor_id+st] || {}, loss = m.adjusted_revenue_loss_without_license || 0;
+      const wk = [...Array(105).keys()];
+      chart('proj'+i, { type:'line', data:{ labels:wk, datasets:[
+        {label:'Cumulative revenue protected', data:wk.map(w => w*loss), borderColor:C.s1, backgroundColor:C.s1, borderWidth:2, pointRadius:0},
+        {label:'License cost', data:wk.map(() => b.cost), borderColor:C.crit, backgroundColor:C.crit, borderDash:[6,4], borderWidth:1.5, pointRadius:0}]},
+        options:{ maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{ legend:{position:'bottom', labels:{font:{size:11}}}, tooltip:{callbacks:{title:c => 'Week ' + c[0].label, label:c => `${c.dataset.label}: ${money(c.raw)}`}} },
+          scales:{ y:scaleY(money), x:{grid:{display:false}, ticks:{autoSkip:false, maxRotation:0, callback:(v,i) => i%26===0 ? 'wk '+i : ''}} } } });
+    });
   }
-  $('#mapMetric').onchange = drawMap; drawMap();
+  let selState = T.selected_licenses[0]?.state || null;
+  $('#mapMetric').onchange = drawMap; drawMap(); if (selState) statePanel(selState);
 
   // matrix
   const docOpts = [['all','All physicians'], ...docs.map(d => [d, docLabel(d)])];
@@ -343,31 +349,7 @@ function sensitivity(){
     ]);
   }
   ['#sensType','#sensMetric'].forEach(s => $(s).onchange = draw); draw();
-  $('#sensNotes').innerHTML = [
-    ['info','Demand drives the extra-capacity decision', 'At p90 demand the model adds 171 slots (about $4,275/wk) and still leaves 222 appointments unmet; at p10 it adds none and buys no licenses. Surge pay is the lever that flexes with demand. Licenses barely change across cases.'],
-    ['', 'The 85% utilization floor is fragile', 'The p50 / ×1.0 sensitivity run misses the 85% target (min 72.9%), while the headline Integrated scenario meets it at exactly 85.0%. See “Data & notes”: these two p50 runs disagree.'],
-    ['', 'Capacity ×1.2 is infeasible', 'With 20% more physician time the model finds no solution. The most likely cause is that the 85% minimum-utilization rule can’t be met with that much supply. Worth checking whether the floor should be a soft target.'],
-  ].map(([c,h,p]) => `<div class="callout ${c}"><h3>${h}</h3><p>${p}</p></div>`).join('');
-}
-
-/* ================= DATA ================= */
-function data(){
-  $('#caveats').innerHTML = [
-    ['', 'Two different p50 / ×1.0 Integrated runs', 'The scenario summary (and the license, shift and added-capacity plans in this dashboard) show 2 licenses ($2,928), 12 added slots, 882 served, min utilization 85.0%. The p50 / ×1.0 row of both sensitivity files shows 3 licenses ($3,261), 13 added slots, 883 served, min utilization 72.9%. Confirm which run is the recommendation of record.'],
-    ['', 'NY license shows no measurable marginal value', 'In license_marginal_value.csv, dropping the NY license for P1 changes neither appointments nor adjusted revenue. The FL license for P4 shows −2 appointments but protects $20/wk of revenue (≈33-week payback on $643).'],
-    ['', '“Licensing Only” serves fewer patients than Baseline', '799 vs 806 served, while adjusted revenue is $30 higher. The objective trades volume for lower wait penalties, so check that this is intended.'],
-    ['info', 'How “before” schedules were rebuilt', 'The minute-level schedule is the optimized one (slot totals match physician_utilization.csv). Before = optimized − added slots − slots moved in + slots moved out. The rebuilt hourly totals match the model’s demand-vs-capacity figure.'],
-    ['info', 'Units & conventions', 'Slots are 15 minutes. Times are Pacific. License cost is amortized over 104 weeks for the weekly figure. Physicians are labelled P1–P8 by sorted ID; the 6 characters after “doc_” identify them.'],
-  ].map(([c,h,p]) => `<div class="callout ${c}"><h3>${h}</h3><p>${p}</p></div>`).join('');
-  table('#rosterTable', T.roster_audit, [
-    {key:'doctor_id', label:'Physician', fmt:v => docs.includes(v) ? docLabel(v) : v.slice(0,14)+'…'},
-    {key:'doctor_id', label:'Full ID', fmt:v => `<code>${v}</code>`},
-    {key:'active_licenses', label:'Active licenses', num:1},
-    {key:'included', label:'Included', fmt:v => `<span class="pill ${v?'good':'warn'}">${v?'yes':'no'}</span>`},
-    {key:'reason', label:'Reason'},
-  ]);
-  const files = ['scenario_summary','state_results','selected_licenses','license_decisions','license_marginal_value','shift_reallocation_plan','added_capacity_plan','physician_utilization','demand_sensitivity','capacity_sensitivity','roster_audit'];
-  $('#downloads').innerHTML = files.map(f => `<li><a href="data/${f}.csv" download>${f}.csv</a></li>`).join('');
+  T.demand_sensitivity.forEach(r => { const e = document.getElementById(r.sensitivity_value + 'v'); if (e) e.innerHTML = `<b>${r.forecast_demand}</b> appointment requests / wk · ${pct(r.demand_coverage)} met`; });
 }
 
 showTab();
