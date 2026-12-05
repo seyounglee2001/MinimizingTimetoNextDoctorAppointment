@@ -1,0 +1,6 @@
+doctor_id,day,time,added_slots,added_physician_hours,weekly_cost
+doc_da419ac067313f1846dde765ca15f07a395d8851,Monday,13:00,4,1.0,100.0
+doc_da419ac067313f1846dde765ca15f07a395d8851,Tuesday,10:00,2,0.5,50.0
+doc_da419ac067313f1846dde765ca15f07a395d8851,Wednesday,08:00,3,0.75,75.0
+doc_da419ac067313f1846dde765ca15f07a395d8851,Saturday,07:00,2,0.5,50.0
+doc_da419ac067313f1846dde765ca15f07a395d8851,Sunday,05:00,1,0.25,25.0

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prosper Medical · Capacity &amp; Licensing Dashboard</title>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/chart.umd.min.js"></script>
+<script src="data/data.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div>
+      <div class="eyebrow">Prosper Medical · Recommendation model outputs</div>
+      <h1>Capacity &amp; Licensing Dashboard</h1>
+    </div>
+    <nav id="tabs">
+      <a href="#overview" data-tab="overview">Overview</a>
+      <a href="#licensing" data-tab="licensing">1 · Licensing</a>
+      <a href="#scheduling" data-tab="scheduling">2 · Scheduling</a>
+      <a href="#sensitivity" data-tab="sensitivity">Sensitivity</a>
+      <a href="#data" data-tab="data">Data &amp; notes</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ OVERVIEW ============ -->
+<section id="overview" class="tab">
+  <div class="intro">
+    <p>Representative week (Mon 22 – Sun 28 Feb 2027, Pacific time), p50 demand forecast, 8 clinical physicians.
+    The <b>Integrated</b> plan combines new licenses, shift reallocation and a few incentive-paid extra slots.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Scenario comparison</h2>
+      <div class="filters">
+        <label>Metric
+          <select id="scenMetric">
+            <option value="demand_coverage">Demand coverage</option>
+            <option value="served_demand">Served appointments</option>
+            <option value="unmet_demand">Unmet appointments</option>
+            <option value="adjusted_revenue">Adjusted revenue ($/wk)</option>
+            <option value="wait_penalty">Wait penalty ($/wk)</option>
+            <option value="minimum_physician_utilization">Minimum physician utilization</option>
+            <option value="average_physician_utilization">Average physician utilization</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="chart-box h300"><canvas id="scenChart"></canvas></div>
+    <div class="table-wrap"><table id="scenTable"></table></div>
+  </div>
+
+  <div class="grid2">
+    <a class="card nav-card" href="#licensing">
+      <div class="eyebrow">Problem 1</div>
+      <h2>Licensing portfolio</h2>
+      <p>Which doctor–state licenses to buy next. Explore the license matrix, state coverage map and the candidate list.</p>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card nav-card" href="#scheduling">
+      <div class="eyebrow">Problem 2</div>
+      <h2>Schedule shifting &amp; incremental capacity</h2>
+      <p>Where capacity moves, which hours are fully booked, and which slots are worth bonus / surge pay.</p>
+      <span class="go">Open →</span>
+    </a>
+  </div>
+</section>
+
+<!-- ============ LICENSING ============ -->
+<section id="licensing" class="tab">
+  <div class="intro">
+    <h2 class="sec">Problem 1 · Which doctor–state licenses should we buy next?</h2>
+    <p>The model picked licenses to maximize adjusted revenue (served-appointment revenue minus wait penalty) net of license cost, amortized over 104 weeks.</p>
+  </div>
+
+  <div class="rec-row" id="recCards"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>State demand map</h2>
+      <div class="filters">
+        <label>Color by
+          <select id="mapMetric">
+            <option value="unmet_demand">Unmet appointments</option>
+            <option value="demand_coverage">Demand coverage</option>
+            <option value="forecast_demand">Forecast demand</option>
+            <option value="licensed">Physicians licensed</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="map-layout">
+      <div id="tileMap" class="tile-map"></div>
+      <div id="statePanel" class="state-panel"><p class="muted">Click a state to see who can serve it and which licenses could be added.</p></div>
+    </div>
+    <div class="legend" id="mapLegend"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>License matrix · physician × state</h2>
+      <div class="filters">
+        <label>Physician <select id="matDoc"></select></label>
+        <label>Show states
+          <select id="matStates">
+            <option value="all">All 51</option>
+            <option value="unmet">With unmet demand</option>
+            <option value="gap">Where any physician is unlicensed</option>
+          </select>
+        </label>
+        <label>Candidate cost ≤ <span id="matCostVal"></span>
+          <input type="range" id="matCost" min="200" max="2300" step="50" value="2300">
+        </label>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="sw sw-exist"></span>Already licensed
+      <span class="sw sw-buy"></span>Recommended buy
+      <span class="sw sw-cand"></span>Not purchased (candidate)
+      <span class="sw sw-faded"></span>Candidate above cost filter
+    </div>
+    <div id="matrix" class="matrix"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Candidate licenses (not purchased)</h2>
+      <div class="filters">
+        <label>Physician <select id="candDoc"></select></label>
+        <label>State <select id="candState"></select></label>
+        <label><input type="checkbox" id="candUnmet" checked> Only states with unmet demand</label>
+      </div>
+    </div>
+    <p class="note">“Unmet per $1k” is a screening ratio for the team (state unmet appointments ÷ license cost × 1,000), not a model output. A high ratio flags a pairing worth re-testing in the model; the physician must also have open hours when that state's patients book.</p>
+    <div class="table-wrap scroll"><table id="candTable"></table></div>
+  </div>
+</section>
+
+<!-- ============ SCHEDULING ============ -->
+<section id="scheduling" class="tab">
+  <div class="intro">
+    <h2 class="sec">Problem 2 · Shift schedules and add capacity where demand is lumpy</h2>
+    <p>Each slot is 15 minutes. “Before” is rebuilt from the optimized schedule by reversing the shift-reallocation and added-capacity plans.</p>
+  </div>
+
+  <div class="sticky-filters card">
+    <div class="filters">
+      <label>Physician <select id="schDoc"></select></label>
+      <label>Day <select id="schDay"></select></label>
+    </div>
+    <div class="kpis small" id="schKpis"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Capacity by hour · before vs after</h2></div>
+    <div class="chart-box h300"><canvas id="capChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Physician schedule heatmap</h2>
+      <div class="filters">
+        <label>View
+          <select id="heatView">
+            <option value="optimized">After: open slots per hour</option>
+            <option value="baseline">Before: open slots per hour</option>
+            <option value="change">Change (after − before)</option>
+            <option value="util">After: share of slots booked</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div id="heatmap" class="heatmap"></div>
+    <div class="legend" id="heatLegend"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><h2>Surge / bonus-pay slots (added capacity)</h2></div>
+      <p class="note">Extra slots the model buys at $25 each ($100 per physician-hour). These are the prime candidates for bonus or surge incentives.</p>
+      <div class="table-wrap"><table id="addTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Highest-pressure hours (after optimization)</h2></div>
+      <p class="note">Hours where the most open slots are fully booked. 100% means a stock-out: anyone else who wants that hour waits or is lost. Next in line for surge incentives.</p>
+      <div class="table-wrap scroll short"><table id="pressureTable"></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Physician utilization (after)</h2></div>
+    <div class="chart-box h260"><canvas id="utilChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Shift moves</h2>
+      <span class="muted" id="moveCount"></span>
+    </div>
+    <div class="table-wrap scroll"><table id="moveTable"></table></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Model figures</h2></div>
+    <p class="note">Hourly demand is not in the exported CSVs, so the demand curve is shown from the model's own figure.</p>
+    <img src="data/demand_vs_capacity.png" alt="Demand versus capacity by hour of week" class="fig">
+    <img src="data/before_after_schedules.png" alt="Current versus optimized physician schedule" class="fig">
+  </div>
+</section>
+
+<!-- ============ SENSITIVITY ============ -->
+<section id="sensitivity" class="tab">
+  <div class="intro">
+    <h2 class="sec">How robust is the Integrated plan?</h2>
+    <p>The Integrated model re-solved under low/median/high demand (p10/p50/p90) and with physician capacity scaled to 80%, 100% and 120%.</p>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>Sensitivity runs</h2>
+      <div class="filters">
+        <label>Test
+          <select id="sensType">
+            <option value="demand">Demand forecast</option>
+            <option value="capacity">Capacity multiplier</option>
+          </select>
+        </label>
+        <label>Metric
+          <select id="sensMetric">
+            <option value="demand_coverage">Demand coverage</option>
+            <option value="unmet_demand">Unmet appointments</option>
+            <option value="adjusted_revenue">Adjusted revenue ($/wk)</option>
+            <option value="new_licenses">New licenses chosen</option>
+            <option value="added_slots">Added slots</option>
+            <option value="minimum_physician_utilization">Minimum physician utilization</option>
+            <option value="average_physician_utilization">Average physician utilization</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="chart-box h300"><canvas id="sensChart"></canvas></div>
+    <div class="table-wrap"><table id="sensTable"></table></div>
+  </div>
+  <div class="callouts" id="sensNotes"></div>
+</section>
+
+<!-- ============ DATA ============ -->
+<section id="data" class="tab">
+  <div class="intro"><h2 class="sec">Data, method and caveats</h2></div>
+  <div class="callouts" id="caveats"></div>
+  <div class="card">
+    <h2>Physician roster</h2>
+    <div class="table-wrap"><table id="rosterTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>Download source files</h2>
+    <ul class="downloads" id="downloads"></ul>
+  </div>
+</section>
+
+</main>
+<div id="tip" class="tip"></div>
+<footer class="wrap foot">Static dashboard · data from model export · all times Pacific</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+scenario,demand_case,capacity_multiplier,forecast_demand,served_demand,unmet_demand,demand_coverage,gross_revenue,wait_penalty,adjusted_revenue,new_licenses,license_cost,weekly_license_cost,shifted_slots,disruption_cost,added_slots,added_cost,minimum_physician_utilization,average_physician_utilization,meets_85_percent_target
+Baseline,p50,1.0,977,806,171,0.8249744114636642,64480.0,5740.0,58740.0,0,0.0,0.0,0.0,0.0,0,0.0,0.6916666666666667,0.8141414141414142,False
+Licensing Only,p50,1.0,977,799,178,0.8178096212896623,63920.0,5150.0,58770.0,1,643.0,6.182692307692308,0.0,0.0,0,0.0,0.675,0.807070707070707,False
+Shift Only,p50,1.0,977,869,108,0.8894575230296827,69520.0,5150.0,64370.0,0,0.0,0.0,83.0,83.0,0,0.0,0.7428571428571429,0.8777777777777778,False
+Added Capacity Only,p50,1.0,977,861,116,0.8812691914022518,68880.0,5250.0,63630.0,0,0.0,0.0,0.0,0.0,88,2200.0,0.6527777777777778,0.7987012987012987,False
+Integrated,p50,1.0,977,882,95,0.902763561924258,70560.0,4680.0,65880.0,2,2928.0,28.153846153846157,99.0,99.0,12,300.0,0.85,0.8802395209580839,True
