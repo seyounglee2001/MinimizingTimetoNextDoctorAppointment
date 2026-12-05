@@ -4,8 +4,8 @@
 const D = window.DATA, T = D.t;
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const DAY3 = DAYS.map(d => d.slice(0,3));
-const C = { s1:'#257de0', s2:'#f47230', s3:'#00b894', good:'#0aac23', crit:'#dc3c3d', ink2:'#5f6470', grid:'#e7e7e7', axis:'#c2c2c2' };
-const BLUE = ['#f2f7fe','#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#257de0','#2370cd','#1b64be','#1757ac','#0f4a96','#0e3d7e'];
+const C = { s1:'#38667B', s2:'#e07a3f', s3:'#3CA5B8', good:'#0aac23', crit:'#dc3c3d', ink2:'#5f6470', grid:'#e7e7e7', axis:'#c2c2c2' };
+const BLUE = ['#eef7f9','#d6eef2','#bfe4eb','#a6d9e3','#8ccfdc','#6fc2d2','#52b5c6','#3CA5B8','#3592a5','#317f93','#2e6f84','#2a5f72','#244f5f','#1d404d'];
 const RED = ['#fde4e4','#f8b8b8','#ef8585','#e05656','#c03434'];
 
 /* ---------- helpers ---------- */
@@ -40,7 +40,7 @@ function table(target, rows, cols, opts = {}) {
   render();
 }
 
-Chart.defaults.font.family = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+Chart.defaults.font.family = 'Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 Chart.defaults.color = C.ink2;
 Chart.defaults.plugins.tooltip.backgroundColor = '#191919';
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
@@ -58,7 +58,7 @@ function showTab(){
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === tab));
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
   if (!rendered[tab]) { rendered[tab] = true; ({licensing, scheduling, sensitivity})[tab](); }
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); setTimeout(() => window.scrollTo(0,0), 0);
 }
 addEventListener('hashchange', showTab);
 
@@ -70,20 +70,27 @@ function licensing(){
   const nLic = st => has[st].filter(d => d.decision !== 'DO_NOT_BUY').length;
   const mv = Object.fromEntries(T.license_marginal_value.map(m => [m.doctor_id+m.state, m]));
 
-  // recommendation cards (click to focus the state)
-  $('#recCards').innerHTML = T.selected_licenses.map(s => {
-    const m = mv[s.doctor_id+s.state] || {}, loss = m.adjusted_revenue_loss_without_license;
-    return `<div class="rec" data-state="${s.state}" role="button" tabindex="0"><div class="eyebrow" style="color:var(--good-ink)">✓ Recommended buy</div>
-      <div class="big">${s.state} license · ${docLabel(s.doctor_id)}</div>
-      <dl><dt>One-time cost</dt><dd>${money(s.license_cost)} (${money(s.license_cost/104)}/wk over 2 yrs)</dd>
-      <dt>Appointments routed via license</dt><dd>${s.assigned_appointments} / wk</dd>
-      <dt>Revenue protected</dt><dd>${loss != null ? money(loss)+'/wk' : '–'}</dd></dl>
-      <div class="go" style="margin-top:8px">See projection →</div></div>`;
-  }).join('');
-  document.querySelectorAll('.rec').forEach(c => c.onclick = () => { selState = c.dataset.state; drawMap(); statePanel(selState); $('#usMap').scrollIntoView({behavior:'smooth', block:'start'}); });
+  // recommended buys table (click a row to focus its state)
+  const recRows = T.selected_licenses.map(s => { const m = mv[s.doctor_id+s.state] || {}, loss = m.adjusted_revenue_loss_without_license || 0;
+    return {...s, wk:s.license_cost/104, inc:m.incremental_appointments ?? null, loss, be: loss > 0 ? Math.ceil(s.license_cost/loss) : null, net:loss*104 - s.license_cost}; });
+  table('#recTable', recRows, [
+    {key:'state', label:'State', fmt:v => `<b>${v}</b>`},
+    {key:'doctor_id', label:'Physician', fmt:docLabel},
+    {key:'license_cost', label:'License cost', num:1, fmt:money},
+    {key:'wk', label:'Cost / wk (2 yrs)', num:1, fmt:money},
+    {key:'assigned_appointments', label:'Appts routed / wk', num:1},
+    {key:'inc', label:'Network appts change / wk', num:1, fmt:v => v == null ? '–' : (v>0?'+':'')+v},
+    {key:'loss', label:'Revenue protected / wk', num:1, fmt:money},
+    {key:'be', label:'Break-even', num:1, fmt:v => v ? `week ${v}` : '<span class="pill warn">not reached</span>'},
+    {key:'net', label:'2-yr net value', num:1, fmt:v => `<span class="${v>=0?'up':'down'}">${v>=0?'+':'−'}${money(Math.abs(v))}</span>`},
+    {key:'go', label:'', fmt:() => '<span class="go">View on map →</span>'},
+  ], { sort:'net', rowClass:() => 'clickable' });
+  $('#recTable').addEventListener('click', e => { const tr = e.target.closest('tbody tr'); if (!tr) return; const st = tr.querySelector('td b')?.textContent; if (!st) return;
+    selState = st; drawMap(); statePanel(st); $('#usMap').scrollIntoView({behavior:'smooth', block:'center'}); });
 
   // ---- US map ----
-  const US = window.US_STATES;
+  const US = window.US_STATES || {};
+  if (!Object.keys(US).length) $('#usMap').innerHTML = '<p class="muted">Map data did not load. Make sure data/data.js from the latest zip is uploaded.</p>';
   const recCount = st => has[st].filter(d => d.decision === 'BUY').length;
   const maxRec = Math.max(1, ...states.map(recCount));
   const BINS = {
@@ -238,7 +245,7 @@ function scheduling(){
     chart('capChart', { type:'line', data:{ labels:hs.map(h => week ? hourLabel(h) : String(h%24).padStart(2,'0')+':00'), datasets:[
       {label:'Before (current)', data:hs.map(h => sum('baseline', ds, h)), borderColor:C.s2, backgroundColor:C.s2, borderWidth:2, pointRadius:0, tension:0, stepped:false},
       {label:'After (optimized)', data:hs.map(h => sum('optimized', ds, h)), borderColor:C.s1, backgroundColor:C.s1, borderWidth:2, pointRadius:0, tension:0},
-      {label:'Booked after', data:hs.map(h => sum('booked', ds, h)), borderColor:C.s3, backgroundColor:'rgba(0,184,148,.12)', borderWidth:1.5, pointRadius:0, fill:true, borderDash:[4,3]},
+      {label:'Booked after', data:hs.map(h => sum('booked', ds, h)), borderColor:C.s3, backgroundColor:'rgba(60,165,184,.13)', borderWidth:1.5, pointRadius:0, fill:true, borderDash:[4,3]},
     ]}, options:{ maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
       plugins:{ legend:{position:'top', align:'start'}, tooltip:{callbacks:{title:c => hourLabel(hs[c[0].dataIndex]) + ' PT', label:c => `${c.dataset.label}: ${c.raw} slots`}} },
       scales:{ y:scaleY(v => v, {title:{display:true, text:'15-min slots in hour'}}), x:{grid:{display:false}, ticks:{autoSkip:false, maxRotation:0, callback:(v,i) => week ? (i%24===0 ? DAY3[i/24] : (i%24===12 ? '12:00' : '')) : (i%3===0 ? String(hs[i]%24).padStart(2,'0') : '')}} } } });

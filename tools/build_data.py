@@ -36,5 +36,5 @@ for k in ['physician_utilization','license_marginal_value','demand_sensitivity',
     t=pd.read_csv(f(k)); tables[k]=json.loads(t.to_json(orient='records'))
     os.makedirs('data',exist_ok=True); t.to_csv(f'data/{k}.csv',index=False)
 out['t']=tables
-open('data/data.js','w').write('window.DATA='+json.dumps(out,separators=(',',':'))+';')
+open('data/data.js','w').write('window.DATA='+json.dumps(out,separators=(',',':'))+';\n'+open(os.path.join(os.path.dirname(__file__),'us_states.js')).read())
 print(os.path.getsize('data/data.js'))

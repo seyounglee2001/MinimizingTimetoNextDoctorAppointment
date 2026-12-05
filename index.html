@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prosper Medical · Capacity &amp; Licensing Dashboard</title>
-<link rel="stylesheet" href="styles.css">
-<script src="vendor/chart.umd.min.js"></script>
-<script src="data/data.js"></script>
-<script src="data/us_states.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=5">
+<link rel="icon" href="assets/prosper-logo.svg">
+<script src="vendor/chart.umd.min.js?v=5"></script>
+<script src="data/data.js?v=5"></script>
 </head>
 <body>
 <header class="top">
   <div class="wrap top-inner">
-    <div>
-      <div class="eyebrow">Prosper Medical · Recommendation model outputs</div>
-      <h1>Capacity &amp; Licensing Dashboard</h1>
-    </div>
+    <a class="brand" href="#licensing"><img src="assets/prosper-logo.svg" alt="Prosper Medical" height="30"></a>
     <nav id="tabs">
-      <a href="#licensing" data-tab="licensing">1 · Licensing</a>
-      <a href="#scheduling" data-tab="scheduling">2 · Scheduling</a>
-      <a href="#sensitivity" data-tab="sensitivity">Sensitivity</a>
+      <a href="#licensing" data-tab="licensing"><span class="nn">01</span>Licensing</a>
+      <a href="#scheduling" data-tab="scheduling"><span class="nn">02</span>Scheduling</a>
+      <a href="#sensitivity" data-tab="sensitivity"><span class="nn">03</span>Sensitivity</a>
     </nav>
   </div>
+  <div class="wrap sub-banner"><h1>Capacity &amp; Licensing Dashboard</h1><span>Recommendation model outputs · typical (p50) week · Pacific time</span></div>
 </header>
 
 <main class="wrap">
@@ -29,11 +29,14 @@
 <!-- ============ LICENSING ============ -->
 <section id="licensing" class="tab">
   <div class="intro">
-    <h2 class="sec">Problem 1 · Which doctor–state licenses should we buy next?</h2>
-    <p>Typical (p50) demand week. Click a state, or a recommended-buy card, to see its detail and the projected effect of the license.</p>
+    <h2 class="sec">Which doctor–state licenses should we buy next?</h2>
+    <p>Typical (p50) demand week. Click a state, or a recommended buy, to see its detail and the projected effect of the license.</p>
   </div>
 
-  <div class="rec-row" id="recCards"></div>
+  <div class="card">
+    <div class="card-head"><h2>Recommended license buys</h2><span class="muted">Click a row to see its projection on the map</span></div>
+    <div class="table-wrap"><table id="recTable"></table></div>
+  </div>
 
   <div class="card">
     <div class="card-head">
@@ -96,7 +99,7 @@
 <!-- ============ SCHEDULING ============ -->
 <section id="scheduling" class="tab">
   <div class="intro">
-    <h2 class="sec">Problem 2 · Shift schedules and add capacity where demand is lumpy</h2>
+    <h2 class="sec">Shift schedules and add capacity where demand is lumpy</h2>
     <p>Typical (p50) demand week, Pacific time. Each slot is 15 minutes.</p>
   </div>
 
@@ -206,6 +209,6 @@
 </main>
 <div id="tip" class="tip"></div>
 <footer class="wrap foot">Static dashboard · data from model export · all times Pacific</footer>
-<script src="app.js"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
