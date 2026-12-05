@@ -18,7 +18,7 @@ const money = v => v == null || isNaN(v) ? '–' : '$' + Math.round(v).toLocaleS
 const num = v => v == null || isNaN(v) ? '–' : (+v).toLocaleString(undefined,{maximumFractionDigits:1});
 const hourLabel = h => `${DAY3[Math.floor(h/24)]} ${String(h%24).padStart(2,'0')}:00`;
 const rampColor = (ramp, t) => ramp[Math.max(0, Math.min(ramp.length-1, Math.round(t*(ramp.length-1))))];
-const textOn = hex => { const n = parseInt(hex.slice(1),16); const l = (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)); return l > 150 ? '#191919' : '#ffffff'; };
+const textOn = hex => { if (!/^#[0-9a-f]{6}$/i.test(hex)) return '#191919'; const n = parseInt(hex.slice(1),16); const l = (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)); return l > 150 ? '#191919' : '#ffffff'; };
 const tip = $('#tip');
 function showTip(e, html){ tip.innerHTML = html; tip.style.display = 'block'; const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 10); const y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 16; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
 function hideTip(){ tip.style.display = 'none'; }
@@ -93,24 +93,20 @@ function licensing(){
   if (!Object.keys(US).length) $('#usMap').innerHTML = '<p class="muted">Map data did not load. Make sure data/data.js from the latest zip is uploaded.</p>';
   const recCount = st => has[st].filter(d => d.decision === 'BUY').length;
   const maxRec = Math.max(1, ...states.map(recCount));
-  const BINS = {
-    coverage: { cuts:[.5,.75,.85,.9,.95], labels:['<50%','50–75%','75–85%','85–90%','90–95%','≥95%'], v: s => s.demand_coverage },
-    unmet:    { cuts:[1,2,3,4,5], labels:['0','1','2','3','4','5+'], v: s => s.unmet_demand },
-  };
-  const DIV = ['#b52a2a','#e05656','#f2a7a7','#e6e6e6','#84b9f3','#2370cd']; // red (bad) -> gray -> blue (good)
-  const binIdx = (m, v) => { const c = BINS[m].cuts; let i = 0; while (i < c.length && v >= c[i]) i++; return i; };
-  const colorIdx = (m, v) => m === 'coverage' ? binIdx(m, v) : 5 - binIdx(m, v);
-  const darken = (hex, k) => { const n = parseInt(hex.slice(1),16); const f = c => Math.round(c*(1-k)).toString(16).padStart(2,'0'); return '#' + f(n>>16) + f((n>>8)&255) + f(n&255); };
-  const shade = n => n ? Math.min(.62, .38 + .12*(n-1)) : 0;
+  // Share of demand met, 6 bins; lower bound inclusive. Red = less met, blue = more met.
+  const CUTS = [.5,.75,.85,.9,.95];
+  const BIN_LABELS = ['Under 50%','50–74.9%','75–84.9%','85–89.9%','90–94.9%','95–100%'];
+  const DIV = ['#b52a2a','#e05656','#f2a7a7','#d9dde3','#84b9f3','#2370cd'];
+  const NODEMAND = 'url(#nodemand)';
+  const binOf = v => { let i = 0; while (i < CUTS.length && v >= CUTS[i]) i++; return i; };
   function stateFill(st){
-    const s = SR[st], m = 'coverage';
-    if (!s || !s.forecast_demand) return '#f4f4f4';
-    return darken(DIV[colorIdx(m, BINS[m].v(s))], shade(recCount(st)));
+    const s = SR[st];
+    if (!s || !s.forecast_demand) return NODEMAND;
+    return DIV[binOf(s.demand_coverage)];
   }
   const SMALL = ['VT','NH','MA','RI','CT','NJ','DE','MD','DC'];
   function drawMap(){
-    const m = 'coverage';
-    let svg = `<svg viewBox="0 0 1000 615" xmlns="http://www.w3.org/2000/svg" font-size="10.5" font-weight="600">`;
+    let svg = `<svg viewBox="0 0 1000 615" xmlns="http://www.w3.org/2000/svg" font-size="10.5" font-weight="600"><defs><pattern id="nodemand" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#b9b2a7" stroke-width="2"/></pattern></defs>`;
     states.forEach(st => { const g = US[st]; if (!g) return;
       svg += `<path class="st${st===selState?' sel':''}${recCount(st)?' rec':''}" data-s="${st}" d="${g.d}" fill="${stateFill(st)}"/>`; });
     states.forEach(st => { const g = US[st]; if (!g || SMALL.includes(st)) return; const f = stateFill(st), mark = recCount(st) ? '✓ ' : '';
@@ -125,12 +121,13 @@ function licensing(){
       p.onmousemove = e => { const s = SR[st], n = recCount(st); showTip(e, `<b>${st}</b>${n ? ` · <b style="color:#7be08a">${n} recommended buy${n>1?'s':''}</b>` : ''}<br>Demand ${s.forecast_demand}/wk · served ${s.served_demand} · unmet ${s.unmet_demand}<br>Demand met ${pct(s.demand_coverage)}<br>${nLic(st)} of ${docs.length} physicians licensed`); };
       p.onmouseleave = hideTip; p.onclick = () => { selState = st; drawMap(); statePanel(st); };
     });
-    // bivariate legend: columns = met/unmet bins, rows = # recommended buys
-    const B = BINS[m], order = m === 'coverage' ? [0,1,2,3,4,5] : [0,1,2,3,4,5];
-    const rows = [...Array(maxRec+1).keys()];
-    let lg = `<div class="lg-title">Share of state demand met <span class="muted">· blue = more demand met, red = less</span></div><table class="lg"><tr><td></td>${order.map(i => `<td class="lgh">${B.labels[i]}</td>`).join('')}</tr>`;
-    rows.forEach(n => { lg += `<tr><td class="lgr">${n === 0 ? 'No recommended buy' : n + ' recommended buy' + (n>1?'s':'')}</td>${order.map(i => `<td><span class="lgs" style="background:${darken(DIV[m==='coverage'?i:5-i], shade(n))}"></span></td>`).join('')}</tr>`; });
-    $('#mapLegend').innerHTML = lg + `</table><div class="muted" style="margin-top:4px">Darker shade = more recommended license pairings in the state. Gray = no demand this week.</div>`;
+    // legend: one swatch per bin, with how many states fall in it
+    const counts = DIV.map(() => 0); let none = 0;
+    states.forEach(st => { const s = SR[st]; if (!s || !s.forecast_demand) none++; else counts[binOf(s.demand_coverage)]++; });
+    $('#mapLegend').innerHTML = `<div class="lg-title">Share of state demand met <span class="muted">(served ÷ demand)</span></div>
+      <div class="lg-row">${DIV.map((c,i) => `<div class="lg-item"><span class="lgs" style="background:${c}"></span><span>${BIN_LABELS[i]}</span><span class="muted">${counts[i]} state${counts[i]===1?'':'s'}</span></div>`).join('')}
+      <div class="lg-item"><span class="lgs hatch"></span><span>No demand</span><span class="muted">${none} state${none===1?'':'s'}</span></div></div>
+      <div class="muted" style="margin-top:6px"><b style="color:#2d3238">✓</b> and a dark outline mark a state with a recommended license buy.</div>`;
   }
   function statePanel(st){
     const s = SR[st], rows = has[st];
