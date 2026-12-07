@@ -6,10 +6,11 @@
 <title>Prosper Medical · Capacity &amp; Licensing Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 <link rel="icon" href="assets/prosper-logo.png">
-<script src="vendor/chart.umd.min.js?v=14"></script>
-<script src="data/data.js?v=14"></script>
+<script src="vendor/chart.umd.min.js?v=15"></script>
+<script src="data/data.js?v=15"></script>
+<script src="data/about.js?v=15"></script>
 </head>
 <body>
 <header class="top">
@@ -19,6 +20,7 @@
       <a href="#licensing" data-tab="licensing"><span class="nn">01</span>Licensing</a>
       <a href="#scheduling" data-tab="scheduling"><span class="nn">02</span>Scheduling</a>
       <a href="#sensitivity" data-tab="sensitivity"><span class="nn">03</span>Sensitivity</a>
+      <a href="#about" data-tab="about"><span class="nn">04</span>About the model</a>
     </nav>
   </div>
   <div class="wrap sub-banner"><h1>Capacity &amp; Licensing Dashboard</h1><span>Forecast week of Nov 30 – Dec 6, 2026 · typical (p50) demand · Pacific time</span></div>
@@ -29,28 +31,19 @@
 <!-- ============ LICENSING ============ -->
 <section id="licensing" class="tab">
   <div class="intro">
-    <h2 class="sec">Should we buy new state licenses?</h2>
-    <p>A license decides <b>which states' patients</b> a physician may see; the schedule decides <b>when</b> they can see them. A visit is only served when both line up, so a new license only helps if the physician also has open time when that state's patients book.</p>
-  </div>
-
-  <div class="kpis" id="licKpis"></div>
-
-  <div class="verdict" id="licVerdict"></div>
-
-  <div class="card">
-    <div class="card-head"><h2>What each lever does on its own</h2><span class="muted">Extra visits served per week compared with today, typical week</span></div>
-    <div class="chart-box h220"><canvas id="leverChart"></canvas></div>
+    <h2 class="sec">Which doctor–state licenses should we buy next?</h2>
+    <p>Typical (p50) demand week. Click a state on the map to see its demand and which physicians can serve it.</p>
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>Recommended license purchases</h2><span class="muted">Click a row to find the state on the map</span></div>
+    <div class="card-head"><h2>Recommended license buys</h2><span class="muted">Click a row to find the state on the map</span></div>
     <div class="table-wrap"><table id="recTable"></table></div>
   </div>
 
   <div class="card">
     <div class="card-head">
-      <div><h2>How well is each state served?</h2>
-      <div class="muted small-t">Share of each state's forecast appointment requests that the full plan serves. Click a state for details.</div></div>
+      <div><h2>State demand map</h2>
+      <div class="muted small-t">State demand = weekly appointment requests from patients located in that state (p50 forecast).</div></div>
     </div>
     <div class="map-layout">
       <div><div id="usMap" class="us-map"></div><div class="map-legend" id="mapLegend"></div></div>
@@ -58,51 +51,50 @@
     </div>
   </div>
 
-  <details class="card more">
-    <summary><h2>Explore every license option</h2><span class="muted">Who is licensed where, and what each unbought license would cost</span></summary>
-    <div class="more-body">
-      <div class="card-head">
-        <h3>License grid · physician × state</h3>
-        <div class="filters">
-          <label>Physician <select id="matDoc"></select></label>
-          <label>Show states
-            <select id="matStates">
-              <option value="all">All 51</option>
-              <option value="unmet">With unmet demand</option>
-              <option value="gap">Where any physician is unlicensed</option>
-            </select>
-          </label>
-          <label>Option cost ≤ <span id="matCostVal"></span>
-            <input type="range" id="matCost" min="200" max="2300" step="50" value="2300">
-          </label>
-        </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>License matrix · physician × state</h2>
+      <div class="filters">
+        <label>Physician <select id="matDoc"></select></label>
+        <label>Show states
+          <select id="matStates">
+            <option value="all">All 51</option>
+            <option value="unmet">With unmet demand</option>
+            <option value="gap">Where any physician is unlicensed</option>
+          </select>
+        </label>
+        <label>Candidate cost ≤ <span id="matCostVal"></span>
+          <input type="range" id="matCost" min="200" max="2300" step="50" value="2300">
+        </label>
       </div>
-      <div class="legend">
-        <span class="sw sw-exist"></span>Already licensed
-        <span class="sw sw-buy"></span>Recommended purchase
-        <span class="sw sw-cand"></span>Could buy
-        <span class="sw sw-faded"></span>Could buy, above cost filter
-      </div>
-      <div id="matrix" class="matrix"></div>
-
-      <div class="card-head" style="margin-top:22px">
-        <h3>Licenses we could buy (not recommended)</h3>
-        <div class="filters">
-          <label>Physician <select id="candDoc"></select></label>
-          <label>State <select id="candState"></select></label>
-          <label><input type="checkbox" id="candUnmet" checked> Only states with unserved demand</label>
-        </div>
-      </div>
-      <div class="table-wrap scroll"><table id="candTable"></table></div>
     </div>
-  </details>
+    <div class="legend">
+      <span class="sw sw-exist"></span>Already licensed
+      <span class="sw sw-buy"></span>Recommended buy
+      <span class="sw sw-cand"></span>Not purchased (candidate)
+      <span class="sw sw-faded"></span>Candidate above cost filter
+    </div>
+    <div id="matrix" class="matrix"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Candidate licenses (not purchased)</h2>
+      <div class="filters">
+        <label>Physician <select id="candDoc"></select></label>
+        <label>State <select id="candState"></select></label>
+        <label><input type="checkbox" id="candUnmet" checked> Only states with unmet demand</label>
+      </div>
+    </div>
+    <div class="table-wrap scroll"><table id="candTable"></table></div>
+  </div>
 </section>
 
 <!-- ============ SCHEDULING ============ -->
 <section id="scheduling" class="tab">
   <div class="intro">
-    <h2 class="sec">Which schedule changes should we make?</h2>
-    <p>The model moves existing appointment slots from quiet hours into busy ones and adds a few paid slots at peak times. Each slot is 15 minutes; all times are Pacific. Start with the planner below.</p>
+    <h2 class="sec">Shift schedules and add capacity where demand is lumpy</h2>
+    <p>Typical (p50) demand week, Pacific time. Each slot is 15 minutes.</p>
   </div>
 
   <div class="sticky-filters card">
@@ -113,41 +105,6 @@
     <div class="kpis small" id="schKpis"></div>
   </div>
 
-  <div class="card planner" id="planner">
-    <div class="card-head">
-      <div><h2>Schedule change planner</h2>
-      <div class="muted small-t">Each row is one recommended change. Approve or decline it; your choices are saved in this browser. Export the approved list, or copy a ready-to-send message for each physician to confirm their hours.</div></div>
-    </div>
-    <div class="plan-summary" id="planSummary"></div>
-    <div class="plan-bar">
-      <div class="filters">
-        <label>Show
-          <select id="planStatus">
-            <option value="all">All changes</option>
-            <option value="pending">Not decided yet</option>
-            <option value="approved">Approved</option>
-            <option value="declined">Declined</option>
-          </select>
-        </label>
-        <label>Type
-          <select id="planType">
-            <option value="all">Moves and added slots</option>
-            <option value="move">Slot moves (no extra pay)</option>
-            <option value="add">Added slots (bonus pay)</option>
-          </select>
-        </label>
-        <span class="muted small-t">Also follows the physician and day filters above.</span>
-      </div>
-      <div class="plan-actions">
-        <button class="btn" id="planApproveAll">Approve all shown</button>
-        <button class="btn ghost" id="planDeclineAll">Decline all shown</button>
-        <button class="btn ghost" id="planReset">Reset shown</button>
-        <button class="btn primary" id="planExport">Export approved (CSV)</button>
-      </div>
-    </div>
-    <div class="table-wrap plan-wrap"><table id="planTable" class="plan-table"></table></div>
-  </div>
-
   <div class="card">
     <div class="card-head"><h2>Capacity by hour · previous vs recommended</h2></div>
     <div class="chart-box h300"><canvas id="capChart"></canvas></div>
@@ -156,11 +113,11 @@
   <div class="card">
     <div class="card-head">
       <h2>Previous vs recommended schedule</h2>
-      <div class="filters"><label>Lower panel <select id="heatMode"><option value="optimized">Full recommended plan</option><option value="approved">Only my approved changes</option></select></label><label><input type="checkbox" id="heatChanges" checked> Outline changed hours</label></div>
+      <div class="filters"><label><input type="checkbox" id="heatChanges" checked> Outline changed hours</label></div>
     </div>
     <div class="sched-h">Previous schedule</div>
     <div id="heatPrev" class="heatmap"></div>
-    <div class="sched-h" id="heatRecTitle">Recommended schedule</div>
+    <div class="sched-h">Recommended schedule</div>
     <div id="heatRec" class="heatmap"></div>
     <div class="legend" id="heatLegend"></div>
   </div>
@@ -168,6 +125,14 @@
   <div class="card">
     <div class="card-head"><h2>Physician utilization (recommended schedule)</h2></div>
     <div class="chart-box h260"><canvas id="utilChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Shift moves</h2>
+      <span class="muted" id="moveCount"></span>
+    </div>
+    <div class="table-wrap scroll"><table id="moveTable"></table></div>
   </div>
 
   <div class="card">
@@ -216,10 +181,14 @@
   </div>
 </section>
 
+<!-- ============ ABOUT (generated from README.md) ============ -->
+<section id="about" class="tab">
+  <article class="card readme" id="aboutBody"></article>
+</section>
+
 </main>
-<div id="copyBox" class="modal" style="display:none"><div class="modal-card"><h3>Message</h3><textarea rows="14" readonly></textarea><div class="modal-actions"><span class="muted small-t">Select all and copy (Cmd+C).</span><button class="btn" data-close="1">Close</button></div></div></div>
 <div id="tip" class="tip"></div>
 <footer class="wrap foot">Static dashboard · data from model export · all times Pacific</footer>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
