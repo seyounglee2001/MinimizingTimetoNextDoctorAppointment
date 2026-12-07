@@ -1,10 +1,11 @@
-doctor_id,in_representative_week,active_licenses,included,reason
-doc_0384436d76b7b99167fe4b05e374e963abc2408d,False,36,False,no capacity in selected representative week
-doc_06828d8f490de21eb87e40f18c3e0e1b329c7691,True,37,True,included clinical physician
-doc_1e846f0138bc0ad814510ed6358e9e46a6d85502,True,43,True,included clinical physician
-doc_1f1fe6efd514eacd47f2c5fd5190fb4da623255a,True,41,True,included clinical physician
-doc_678dae3574015cec85be8d404b96deec9d00b326,True,14,True,included clinical physician
-doc_6ee47ce7c0414ddc1c82ef17db4af9034b60cb31,True,36,True,included clinical physician
-doc_a51faa702b335bef0d2fa09888f3aaef13cff3e2,True,40,True,included clinical physician
-doc_c09b5625801f075a8c27b3cad35283317dab0178,True,39,True,included clinical physician
-doc_da419ac067313f1846dde765ca15f07a395d8851,True,43,True,included clinical physician
+doctor_id,in_representative_week,included,reason
+doc_06828d8f490de21eb87e40f18c3e0e1b329c7691,True,True,Active capacity in the representative week
+doc_1e846f0138bc0ad814510ed6358e9e46a6d85502,True,True,Active capacity in the representative week
+doc_1f1fe6efd514eacd47f2c5fd5190fb4da623255a,True,True,Active capacity in the representative week
+doc_673b59cebc92c8fba1fd8eaf063b4c1da1323d48,True,True,Active capacity in the representative week
+doc_678dae3574015cec85be8d404b96deec9d00b326,True,True,Active capacity in the representative week
+doc_6ee47ce7c0414ddc1c82ef17db4af9034b60cb31,True,True,Active capacity in the representative week
+doc_a51faa702b335bef0d2fa09888f3aaef13cff3e2,True,True,Active capacity in the representative week
+doc_c09b5625801f075a8c27b3cad35283317dab0178,True,True,Active capacity in the representative week
+doc_c2646bd269e90ff251ed4e2839f7c987e17ca17c,True,True,Active capacity in the representative week
+doc_da419ac067313f1846dde765ca15f07a395d8851,True,True,Active capacity in the representative week

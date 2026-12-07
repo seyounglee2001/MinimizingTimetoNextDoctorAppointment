@@ -1,4 +1,4 @@
-scenario,demand_case,capacity_multiplier,forecast_demand,served_demand,unmet_demand,demand_coverage,gross_revenue,wait_penalty,adjusted_revenue,new_licenses,license_cost,weekly_license_cost,shifted_slots,disruption_cost,added_slots,added_cost,minimum_physician_utilization,average_physician_utilization,meets_85_percent_target,sensitivity_type,sensitivity_value,solution_status
-Integrated,p50,0.8,977.0,874.0,103.0,0.8945752302968271,69920.0,4110.0,65810.0,3.0,3261.0,31.35576923076923,99.0,99.0,146.0,3650.0,0.912280701754386,0.9636163175303196,True,Capacity,0.8,Optimal
-Integrated,p50,1.0,977.0,883.0,94.0,0.9037871033776868,70640.0,4710.0,65930.0,3.0,3261.0,31.35576923076923,99.0,99.0,13.0,325.0,0.7285714285714285,0.8803589232303091,False,Capacity,1.0,Optimal
-Integrated,,,,,,,,,,,,,,,,,,,,Capacity,1.2,Infeasible
+scenario,demand_case,capacity_multiplier,forecast_demand,served_demand,unmet_demand,demand_coverage,gross_revenue,wait_penalty,adjusted_revenue,new_licenses,license_cost,license_cost_in_secondary_objective,shifted_slots,disruption_cost,added_slots,added_cost,minimum_physician_utilization,average_physician_utilization,meets_85_percent_target,solver_status,sensitivity_type,sensitivity_value,solution_status
+Integrated,p50,0.8,1196.0,1031.0,165.0,0.8620401337792643,82480.0,770.0,81710.0,1.0,1402.0,1402.0,128.0,128.0,41.0,1025.0,1.0,1.0,True,2.0,Capacity,0.8,Optimal
+Integrated,p50,1.0,1196.0,1154.0,42.0,0.9648829431438128,92320.0,3470.0,88850.0,1.0,1500.0,1500.0,129.0,129.0,20.0,500.0,0.7230769230769231,0.882938026013772,False,2.0,Capacity,1.0,Optimal
+Integrated,,,,,,,,,,,,,,,,,,,,,Capacity,1.2,"No feasible solution was found for scenario=Integrated, demand=p50, solver_status=3."

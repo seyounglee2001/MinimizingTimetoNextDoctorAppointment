@@ -77,7 +77,6 @@ function licensing(){
     {key:'state', label:'State', fmt:v => `<b>${v}</b>`},
     {key:'doctor_id', label:'Physician', fmt:docLabel},
     {key:'license_cost', label:'License cost', num:1, fmt:money},
-    {key:'wk', label:'Cost / wk (2 yrs)', num:1, fmt:money},
     {key:'assigned_appointments', label:'Appts routed / wk', num:1},
     {key:'inc', label:'Network appts change / wk', num:1, fmt:v => v == null ? '–' : (v>0?'+':'')+v},
     {key:'loss', label:'Revenue protected / wk', num:1, fmt:money},
@@ -289,7 +288,7 @@ function sensitivity(){
         scales:{ y:scaleY(f), x:{grid:{display:false}} } } });
     table('#sensTable', rows, [
       {key:'sensitivity_value', label:'Case', fmt:(v,r) => lab(r)},
-      {key:'solution_status', label:'Status', fmt:v => `<span class="pill ${v==='Optimal'?'good':'bad'}">${v}</span>`},
+      {key:'solution_status', label:'Status', fmt:v => `<span class="pill ${v==='Optimal'?'good':'bad'}">${v==='Optimal'?'Optimal':'Infeasible'}</span>`},
       {key:'forecast_demand', label:'Demand', num:1}, {key:'served_demand', label:'Served', num:1},
       {key:'demand_coverage', label:'Coverage', num:1, fmt:pct}, {key:'adjusted_revenue', label:'Adj. revenue', num:1, fmt:money},
       {key:'new_licenses', label:'Licenses', num:1}, {key:'added_slots', label:'Added slots', num:1}, {key:'added_cost', label:'Added cost', num:1, fmt:money},

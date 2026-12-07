@@ -1,6 +1,6 @@
-scenario,demand_case,capacity_multiplier,forecast_demand,served_demand,unmet_demand,demand_coverage,gross_revenue,wait_penalty,adjusted_revenue,new_licenses,license_cost,weekly_license_cost,shifted_slots,disruption_cost,added_slots,added_cost,minimum_physician_utilization,average_physician_utilization,meets_85_percent_target
-Baseline,p50,1.0,977,806,171,0.8249744114636642,64480.0,5740.0,58740.0,0,0.0,0.0,0.0,0.0,0,0.0,0.6916666666666667,0.8141414141414142,False
-Licensing Only,p50,1.0,977,799,178,0.8178096212896623,63920.0,5150.0,58770.0,1,643.0,6.182692307692308,0.0,0.0,0,0.0,0.675,0.807070707070707,False
-Shift Only,p50,1.0,977,869,108,0.8894575230296827,69520.0,5150.0,64370.0,0,0.0,0.0,83.0,83.0,0,0.0,0.7428571428571429,0.8777777777777778,False
-Added Capacity Only,p50,1.0,977,861,116,0.8812691914022518,68880.0,5250.0,63630.0,0,0.0,0.0,0.0,0.0,88,2200.0,0.6527777777777778,0.7987012987012987,False
-Integrated,p50,1.0,977,882,95,0.902763561924258,70560.0,4680.0,65880.0,2,2928.0,28.153846153846157,99.0,99.0,12,300.0,0.85,0.8802395209580839,True
+scenario,demand_case,capacity_multiplier,forecast_demand,served_demand,unmet_demand,demand_coverage,gross_revenue,wait_penalty,adjusted_revenue,new_licenses,license_cost,license_cost_in_secondary_objective,shifted_slots,disruption_cost,added_slots,added_cost,minimum_physician_utilization,average_physician_utilization,meets_85_percent_target,solver_status
+Baseline,p50,1.0,1196,1073,123,0.8971571906354515,85840.0,5080.0,80760.0,0,0.0,0.0,0.0,0.0,0,0.0,0.6384615384615384,0.8337218337218337,False,2
+Licensing Only,p50,1.0,1196,1082,114,0.9046822742474916,86560.0,5420.0,81140.0,1,2285.0,2285.0,0.0,0.0,0,0.0,0.6230769230769231,0.8407148407148407,False,2
+Shift Only,p50,1.0,1196,1151,45,0.9623745819397992,92080.0,3630.0,88450.0,0,0.0,0.0,125.0,125.0,0,0.0,0.6615384615384615,0.8943278943278943,False,2
+Added Capacity Only,p50,1.0,1196,1111,85,0.9289297658862876,88880.0,4920.0,83960.0,0,0.0,0.0,0.0,0.0,40,1000.0,0.6923076923076923,0.8372268274302939,False,2
+Integrated,p50,1.0,1196,1154,42,0.9648829431438128,92320.0,3470.0,88850.0,1,1500.0,1500.0,129.0,129.0,20,500.0,0.85,0.882938026013772,True,2
